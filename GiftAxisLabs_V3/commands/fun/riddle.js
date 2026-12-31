@@ -19,6 +19,8 @@ const RIDDLES = [
 ];
 module.exports = {
   name: "riddle",
+    replyEnabled: true,
+    replyOwnerOnly: true,
     replyCommand: "riddle", alias: ["puzzle","brainteaser"],
   description: "Get a riddle and try to solve it",
   category: "fun",
