@@ -12,10 +12,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: [22.13.0, 26.x]
       - name: Install dependencies
         working-directory: GiftAxisLabs_V3
-        run: npm install --ignore-scripts
+        run: npm install --no-audit --no-fund
       - name: Check project JavaScript syntax and command registry
         working-directory: GiftAxisLabs_V3
         run: npm test
