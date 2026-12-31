@@ -1056,6 +1056,15 @@ async function startGiftAxis() {
                         isGroupAdmin = !!(sp?.admin) || config.ownerNumber.includes(sender);
                     } catch (_) {}
 
+                    const temporaryMutes = global._antiFloodMutes || (global._antiFloodMutes = new Map());
+                    const temporaryMuteKey = from + ":" + sender;
+                    const temporaryMuteUntil = temporaryMutes.get(temporaryMuteKey) || 0;
+                    if (temporaryMuteUntil > Date.now()) {
+                        try { await sock.sendMessage(from, { delete: m.key }); } catch (_) {}
+                        return;
+                    }
+                    if (temporaryMuteUntil) temporaryMutes.delete(temporaryMuteKey);
+
                     if (!isGroupAdmin && database.isMemberMuted(from, sender)) {
                         try { await sock.sendMessage(from, { delete: m.key }); } catch (_) {}
                         return;
@@ -1162,8 +1171,8 @@ async function startGiftAxis() {
                 try {
                     const gs3 = database.getGroupSettings ? database.getGroupSettings(from) : {};
                     if(gs3?.slowMode>0&&!isGroupAdmin){
-                        const slowMod=commands.get("slowmode");
-                        const lm=slowMod?._lastMsg||new Map();
+                        if (!global._slowModeLast) global._slowModeLast = new Map();
+                        const lm = global._slowModeLast;
                         const lastTime=lm.get(from+sender)||0;
                         if(Date.now()-lastTime<gs3.slowMode){
                             try{await sock.sendMessage(from,{delete:m.key});}catch(e){}
@@ -1177,10 +1186,11 @@ async function startGiftAxis() {
                 try {
                     const gs4 = database.getGroupSettings ? database.getGroupSettings(from) : {};
                     if(gs4?.antiFlood&&!isGroupAdmin){
-                        const floodMod=commands.get("antiflood");const mc=floodMod?._msgCount||new Map();
+                        if (!global._antiFloodCounts) global._antiFloodCounts = new Map();
+                        const mc = global._antiFloodCounts;
                         const fkey=from+":"+sender;const now2=Date.now();
                         if(!mc.has(fkey))mc.set(fkey,{count:1,window:now2});
-                        else{const fc=mc.get(fkey);if(now2-fc.window>10000){fc.count=1;fc.window=now2;}else{fc.count++;const lim=gs4.antiFloodLimit||5;if(fc.count>lim){try{await sock.sendMessage(from,{delete:m.key});}catch(e){}await sock.sendMessage(from,{text:"🌊 @"+sender.split("@")[0]+" flooding! Muted 60s.",mentions:[sender]},{quoted:m});database.muteMember(from,sender);setTimeout(()=>{try{database.unmuteMember(from,sender);}catch(e){}},60000);fc.count=0;}}}
+                        else{const fc=mc.get(fkey);if(now2-fc.window>10000){fc.count=1;fc.window=now2;}else{fc.count++;const lim=gs4.antiFloodLimit||5;if(fc.count>lim){try{await sock.sendMessage(from,{delete:m.key});}catch(e){}await sock.sendMessage(from,{text:"🌊 @"+sender.split("@")[0]+" flooding! Muted 60s.",mentions:[sender]},{quoted:m});global._antiFloodMutes.set(fkey,Date.now()+60000);fc.count=0;}}}
                     }
                 } catch(e) {}
                 try {
