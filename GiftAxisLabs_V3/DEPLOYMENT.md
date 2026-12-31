@@ -209,10 +209,10 @@ This gives you the most control. Any VPS with 1GB RAM minimum works.
 ssh root@your.server.ip.address
 ```
 
-### Step 2 — Install Node.js 20
+### Step 2 — Install Node.js 22
 
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt-get install -y nodejs
 node --version   # Should show v20.x.x
 ```
