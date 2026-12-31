@@ -9,7 +9,7 @@ const LANGS = {
   lua: "lua", perl: "perl", scala: "scala", haskell: "haskell", elixir: "elixir"
 };
 module.exports = {
-  name: "run", alias: ["exec","code","runcode"],
+  name: "run", alias: ["exec","runcode"],
   description: "Run code in 20+ languages (Piston API)",
   category: "dev",
   async execute(sock, m, args, reply) {
