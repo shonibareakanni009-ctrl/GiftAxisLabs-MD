@@ -711,8 +711,19 @@ io.on("connection", (socket) => {
                 case "clearSessions":
                     for (const [sessionId] of database.getActiveSessions()) database.removeSession(sessionId);
                     socket.emit("adminAction", { success: true, message: "All sessions cleared." }); break;
-                case "reloadCommands":
-                    socket.emit("adminAction", { success: true, message: "Commands reloaded (restart for full effect)." }); break;
+                case "reloadCommands": {
+                    const commandRoot = path.join(__dirname, "commands");
+                    const clearCache = dir => fs.readdirSync(dir).forEach(file => {
+                        const full = path.join(dir, file);
+                        if (fs.statSync(full).isDirectory()) clearCache(full);
+                        else if (file.endsWith(".js")) delete require.cache[require.resolve(full)];
+                    });
+                    clearCache(commandRoot);
+                    commands.clear();
+                    loadCommands(commandRoot);
+                    socket.emit("adminAction", { success: true, message: `Reloaded ${commands.size} command names and aliases.` });
+                    break;
+                }
                 case "cleanFiles": {
                     const genDir = path.join(__dirname, "public/generated");
                     fsExtra.emptyDirSync(genDir);
@@ -790,7 +801,7 @@ function getCommandList() {
                     try {
                         const ex = require(fp);
                         const cmds = Array.isArray(ex) ? ex : [ex];
-                        cmds.forEach(c => { if (c?.name && !seen.has(c.name)) { seen.add(c.name); result.push({ name: c.name, alias: c.alias||[], category: c.category||path.basename(dir), description: c.description||c.desc||"", adminOnly: !!c.adminOnly, ownerOnly: !!c.ownerOnly, groupOnly: !!c.groupOnly }); } });
+                        cmds.forEach(c => { if (c?.name && !seen.has(c.name)) { seen.add(c.name); result.push({ name: c.name, alias: [...(c.alias||[]), ...(c.aliases||[])], category: c.category||path.basename(dir), description: c.description||c.desc||"", adminOnly: !!c.adminOnly, ownerOnly: !!c.ownerOnly, groupOnly: !!c.groupOnly }); } });
                     } catch(e) {}
                 }
             });
@@ -806,9 +817,10 @@ async function getLeaderboardData() {
         const db = await fsExtra.readJson(econPath).catch(() => ({}));
         return Object.entries(db)
             .filter(([,v]) => typeof v === "object" && v.balance !== undefined)
-            .map(([id,u]) => ({ id, name: id.split("@")[0], balance: u.balance||0, bank: u.bank||0, xp: u.xp||0 }))
+            .map(([id,u]) => ({ id, balance: Number(u.balance)||0, bank: Number(u.bank)||0, xp: Number(u.xp)||0 }))
             .sort((a,b) => (b.balance+b.bank) - (a.balance+a.bank))
-            .slice(0, 20);
+            .slice(0, 20)
+            .map((u, i) => ({ name: "Player " + (i + 1), balance: u.balance, bank: u.bank, xp: u.xp }));
     } catch(e) { return []; }
 }
 async function getEconomyData() {
