@@ -1401,7 +1401,7 @@ async function startGiftAxisInternal() {
             }
 
             const reply = (text) => sock.sendMessage(from, { text: text + config.footer }, { quoted: m });
-            if (await replyRouter.dispatchReply(commands, sock, m, body, reply)) return;
+            if (!body.startsWith(config.prefix) && await replyRouter.dispatchReply(commands, sock, m, body, reply)) return;
 
             if (!body || !body.startsWith(config.prefix)) return;
 
