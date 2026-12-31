@@ -180,7 +180,7 @@ async function advanceToNext(sock, groupId, quiz) {
     const nextQ = ldb.advanceQuiz(groupId);
 
     if (!nextQ) {
-        const ended = ldb.endQuiz(groupId);
+        const ended = ldb.ldb.quizzes[groupId]?.history?.slice(-1)[0] || null;
         await sendQuizResults(sock, groupId, ended);
         return;
     }
