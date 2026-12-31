@@ -1,4 +1,4 @@
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const gemini = require("../../lib/geminiClient");
 const config = require("../../config");
 module.exports = {
     name: "ask",
@@ -7,10 +7,8 @@ module.exports = {
         if(!args[0]) return reply("📝 Please provide a query.");
         reply(config.msg.wait);
         try {
-            const genAI = new GoogleGenerativeAI(config.geminiKey);
-            const model = genAI.getGenerativeModel({ model: config.geminiModel || "gemini-2.0-flash" });
-            const result = await model.generateContent(args.join(" "));
-            reply(`🤖 *GIFT AI*:\n\n${result.response.text()}`);
+            const text = await gemini.generateText(args.join(" "));
+            reply(`🤖 *GIFT AI*:\n\n${text}`);
         } catch (e) { console.error("AI Error:", e.message); reply("❌ AI Error: " + (e.message || "Unknown error")); }
     }
 };
