@@ -37,7 +37,8 @@ GiftAxis MD is not just another WhatsApp bot. It's a **complete learning managem
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 22 or higher\n- ngrok account and auth token (for public dashboard/pairing URLs)
+- Node.js 22.13 or higher
+- ngrok account and auth token (for public dashboard/pairing URLs)
 - A Telegram bot token (for pairing)
 - A Google Gemini API key (free at [ai.google.dev](https://ai.google.dev))
 - An ngrok account (free at [ngrok.com](https://ngrok.com))
