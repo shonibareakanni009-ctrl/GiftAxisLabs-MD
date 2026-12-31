@@ -20,7 +20,7 @@ module.exports = {
     async execute(sock, m, args, reply) {
         if (!args.length) return reply("Usage: .buy <item name>\nSee items: .shop");
         const query = args.join(" ").toLowerCase();
-        const item = ITEMS.find(i => i.name.toLowerCase().includes(query) || i.id === query);
+        const item = ITEMS.find(i => i.name.toLowerCase() === query || i.id === query);
         if (!item) return reply(`❌ Item not found. Use .shop to see items.`);
         const db = await getDB(); const userId = m.key.participant || m.key.remoteJid;
         const user = getUser(db, userId);
