@@ -53,6 +53,7 @@ try {
 }
 
 let sock = null;
+let pairingInProgress = false;
 
 async function requestPairing(chatId, phoneNumber, source = "telegram") {
     let waited = 0;
@@ -73,8 +74,11 @@ async function requestPairing(chatId, phoneNumber, source = "telegram") {
         return { success: false, error: "Already paired" };
     }
 
+    const phone = String(phoneNumber || "").replace(/[^0-9]/g, "");
+    if (phone.length < 10 || phone.length > 15) return { success: false, error: "Invalid phone number" };
+    if (pairingInProgress) return { success: false, error: "A pairing request is already in progress" };
+    pairingInProgress = true;
     try {
-        const phone = phoneNumber.replace(/[^0-9]/g, "");
         console.log(`[Bot ${BOT_INDEX}] Requesting pairing code for ${phone}...`);
         const code = await sock.requestPairingCode(phone);
         const formattedCode = code?.match(/.{1,4}/g)?.join("-") || code;
@@ -100,6 +104,8 @@ async function requestPairing(chatId, phoneNumber, source = "telegram") {
         const errMsg = `┌ ❏ ◆ ⌜❌ 𝗣𝗔𝗜𝗥𝗜𝗡𝗚 𝗙𝗔𝗜𝗟𝗘𝗗⌟ ◆\n│\n├◆ ${e.message}\n├◆ ᴛʀʏ /pair ᴀɢᴀɪɴ\n│\n└ ❏`;
         if (source === "telegram") tgBot.sendMessage(chatId, errMsg);
         return { success: false, error: e.message };
+    } finally {
+        pairingInProgress = false;
     }
 }
 
@@ -230,38 +236,22 @@ tgBot.onText(/\/mystatus/, (msg) => {
 });
 
 tgBot.onText(/\/myunpair/, (msg) => {
-    const chatId = msg.chat.id;
-    const sessionKey = `tg_${chatId}_bot${BOT_INDEX}`;
-    const session = database.db.sessions[sessionKey];
-    if (session && session.active) {
-        database.removeSession(sessionKey);
-        tgBot.sendMessage(chatId,
-            `┌ ❏ ◆ ⌜🔌 𝗨𝗡𝗣𝗔𝗜𝗥𝗘𝗗⌟ ◆\n│\n` +
-            `├◆ ✅ ʏᴏᴜʀ sᴇssɪᴏɴ ᴡᴀs ʀᴇᴍᴏᴠᴇᴅ\n` +
-            `├◆ ᴜsᴇ /pair ᴛᴏ ʀᴇᴄᴏɴɴᴇᴄᴛ\n│\n└ ❏`
-        );
-    } else {
-        tgBot.sendMessage(chatId, `❌ No active session to remove.`);
-    }
+    tgBot.sendMessage(msg.chat.id, "This bot instance uses one shared WhatsApp session. An administrator must run /unpair to disconnect it.");
 });
 
-
-tgBot.onText(/\/unpair/, (msg) => {
+tgBot.onText(/\/unpair/, async (msg) => {
     const chatId = msg.chat.id;
-    if (fs.existsSync(SESSION_DIR)) {
-        try {
-            fs.rmSync(SESSION_DIR, { recursive: true, force: true });
-            database.removeSession(`tg_${chatId}`);
-            tgBot.sendMessage(chatId,
-                `┌ ❏ ◆ ⌜𝗨𝗡𝗣𝗔𝗜𝗥𝗘𝗗⌟ ◆\n│\n` +
-                `├◆ ✅ sᴇssɪᴏɴ ʀᴇᴍᴏᴠᴇᴅ\n` +
-                `├◆ ᴜsᴇ /pair ᴛᴏ ʀᴇᴄᴏɴɴᴇᴄᴛ\n│\n└ ❏`
-            );
-        } catch (e) {
-            tgBot.sendMessage(chatId, "❌ Failed: " + e.message);
+    if (!isTgAdmin(chatId)) return tgBot.sendMessage(chatId, "❌ Admin only. Contact the bot owner to disconnect this WhatsApp session.");
+    try {
+        if (sock?.logout) await sock.logout().catch(() => {});
+        fs.rmSync(SESSION_DIR, { recursive: true, force: true });
+        fs.mkdirSync(SESSION_DIR, { recursive: true });
+        for (const [sessionId] of database.getActiveSessions()) {
+            if (sessionId.endsWith(`_bot${BOT_INDEX}`)) database.removeSession(sessionId);
         }
-    } else {
-        tgBot.sendMessage(chatId, `┌ ❏ ◆ ⌜𝗨𝗡𝗣𝗔𝗜𝗥⌟ ◆\n│\n├◆ ɴᴏ ᴀᴄᴛɪᴠᴇ sᴇssɪᴏɴ\n│\n└ ❏`);
+        tgBot.sendMessage(chatId, "✅ This bot instance's WhatsApp session has been disconnected.");
+    } catch (e) {
+        tgBot.sendMessage(chatId, "❌ Failed to disconnect: " + e.message);
     }
 });
 
