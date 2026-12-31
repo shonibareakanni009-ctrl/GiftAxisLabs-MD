@@ -625,8 +625,17 @@ io.on("connection", (socket) => {
         if (!validUser || !validPass) return socket.emit("adminLoginResult", { success: false, error: "Invalid credentials" });
         ADMIN_LOGIN_ATTEMPTS.delete(ip);
         const token = genToken();
-        ADMIN_SESSIONS.set(token, { user, createdAt: Date.now() });
+        const adminSession = { user, createdAt: Date.now() };
+        ADMIN_SESSIONS.set(token, adminSession);
         socket.join("admins");
+        const expiryTimer = setTimeout(() => {
+            if (ADMIN_SESSIONS.get(token) === adminSession) {
+                ADMIN_SESSIONS.delete(token);
+                socket.leave("admins");
+                socket.emit("adminLoginResult", { success: false, error: "Admin session expired. Please sign in again." });
+            }
+        }, 4 * 3600000);
+        if (expiryTimer.unref) expiryTimer.unref();
         socket.emit("adminLoginResult", { success: true, token, user });
     });
 
@@ -707,9 +716,16 @@ io.on("connection", (socket) => {
                 case "shutdown":
                     socket.emit("adminAction", { success: true, message: "Shutting down..." });
                     setTimeout(() => process.exit(1), 1000); break;
-                case "clearSessions":
-                    for (const [sessionId] of database.getActiveSessions()) database.removeSession(sessionId);
-                    socket.emit("adminAction", { success: true, message: "All sessions cleared." }); break;
+                case "clearSessions": {
+                    if (sock?.logout) await sock.logout().catch(() => {});
+                    fs.rmSync(SESSION_DIR, { recursive: true, force: true });
+                    fs.mkdirSync(SESSION_DIR, { recursive: true });
+                    for (const [sessionId] of database.getActiveSessions()) {
+                        if (sessionId.endsWith(`_bot${BOT_INDEX}`)) database.removeSession(sessionId);
+                    }
+                    socket.emit("adminAction", { success: true, message: "This bot instance was disconnected and its session cleared. Pair it again to reconnect." });
+                    break;
+                }
                 case "reloadCommands": {
                     const commandRoot = path.join(__dirname, "commands");
                     const clearCache = dir => fs.readdirSync(dir).forEach(file => {
@@ -741,12 +757,16 @@ io.on("connection", (socket) => {
                 case "broadcast": {
                     const { msg, target } = payload;
                     if (sock && msg) {
-                        const sessions = database.getActiveSessions ? database.getActiveSessions() : [];
+                        const recipients = Object.keys(database.db?.users || {}).filter(id => id.endsWith("@s.whatsapp.net"));
                         let sent = 0;
-                        for (const s of sessions) {
-                            try { await sock.sendMessage(s.jid || s.id, { text: "📢 *Broadcast:*\n\n" + msg + config.footer }); sent++; } catch(e) {}
+                        let failed = 0;
+                        for (const jid of recipients) {
+                            try {
+                                await sock.sendMessage(jid, { text: "📢 *Broadcast:*\n\n" + String(msg).slice(0, 4000) + config.footer });
+                                sent++;
+                            } catch (e) { failed++; }
                         }
-                        socket.emit("adminAction", { success: true, message: `Broadcast sent to ${sent} chat(s).` });
+                        socket.emit("adminAction", { success: true, message: `Broadcast sent to ${sent} chat(s); ${failed} failed.` });
                     } break; }
                 case "econGive": {
                     const { user, amount } = payload;
