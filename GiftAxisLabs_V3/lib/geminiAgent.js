@@ -1,15 +1,12 @@
 
 
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const gemini = require("./geminiClient");
 const config = require("../config");
 
-const genAI = new GoogleGenerativeAI(config.geminiKey);
 
 async function ask(prompt, jsonMode = false) {
     try {
-        const model = genAI.getGenerativeModel({ model: config.geminiModel || "gemini-2.0-flash" });
-        const result = await model.generateContent(prompt);
-        const text = result.response.text().trim();
+        const text = (await gemini.generateText(prompt, { json: jsonMode })).trim();
         if (!jsonMode) return text;
         const clean = text.replace(/^```json\s*/i, "").replace(/^```\s*/i, "").replace(/```\s*$/i, "").trim();
         return JSON.parse(clean);
