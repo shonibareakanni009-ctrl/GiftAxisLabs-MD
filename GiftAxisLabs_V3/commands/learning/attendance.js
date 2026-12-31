@@ -7,6 +7,7 @@ module.exports = [
 
     {
         name:        "startclass",
+        adminOnly:   true,
         aliases:     ["openclass", "beginclass"],
         description: "Open attendance for today's class",
         category:    "learning",
