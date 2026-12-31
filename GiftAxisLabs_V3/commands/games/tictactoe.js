@@ -43,7 +43,7 @@ module.exports = [
     }
   },
   {
-    name: "move", alias: ["play","m2"],
+    name: "move", alias: ["ttt","m2"],
     description: "Make a move in Tic Tac Toe",
     category: "games", groupOnly: true,
     async execute(sock, m, args, reply) {
