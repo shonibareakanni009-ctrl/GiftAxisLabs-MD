@@ -1026,6 +1026,7 @@ async function startGiftAxisInternal() {
     sock.ev.on("creds.update", saveCreds);
 
     sock.ev.on("group-participants.update", async (update) => {
+        if (sock !== activeSock) return;
         try {
             if (update.action !== "add") return;
             const groupId = update.id;
@@ -1048,6 +1049,7 @@ async function startGiftAxisInternal() {
 
     if (config.autoStatus) {
         sock.ev.on("messages.upsert", async (chatUpdate) => {
+            if (sock !== activeSock) return;
             try {
                 const m = chatUpdate.messages[0];
                 if (m.key.remoteJid === "status@broadcast") await sock.readMessages([m.key]);
