@@ -144,13 +144,11 @@ module.exports = [
             const a = ldb.getAssignmentById(from, assignId);
             if (!a) return reply(`❌ Assignment ID "${assignId}" not found.`);
 
-            if (Date.now() > a.deadline) {
-                return reply(`⚠️ Deadline passed for *${a.title}*! Submission recorded as LATE.`);
-            }
-
+            const isLate = Date.now() > a.deadline;
             const name    = m.pushName || sender.split("@")[0];
             ldb.registerStudent(from, sender, name);
             ldb.submitAssignment(from, assignId, sender, name, content);
+            if (isLate) return reply(`⚠️ *${a.title}* was submitted after the deadline and marked LATE.`);
 
             await reply(
                 `┌ ❏ ◆ ⌜✅ 𝗦𝗨𝗕𝗠𝗜𝗧𝗧𝗘𝗗!⌟ ◆\n│\n` +
