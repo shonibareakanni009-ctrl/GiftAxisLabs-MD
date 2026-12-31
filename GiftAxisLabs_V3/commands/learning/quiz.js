@@ -133,6 +133,7 @@ module.exports = [
 
     {
         name:        "nextquestion",
+        adminOnly:   true,
         aliases:     ["nextq", "next"],
         description: "Move to next quiz question (teacher only)",
         category:    "learning",
@@ -149,6 +150,7 @@ module.exports = [
 
     {
         name:        "endquiz",
+        adminOnly:   true,
         aliases:     ["stopquiz", "finishquiz"],
         description: "End the current quiz and show results",
         category:    "learning",
