@@ -67,7 +67,7 @@ module.exports = [
 
     {
         name:        "timetable",
-        aliases:     ["schedule", "classtable", "tt"],
+        aliases:     ["schedule", "classtable"],
         description: "View the class timetable",
         category:    "learning",
         groupOnly:   true,
