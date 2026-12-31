@@ -11,6 +11,7 @@ Make sure you have these ready:
 | Item | Where to get it |
 |---|---|
 | Gemini API Key | [ai.google.dev](https://ai.google.dev) → Get API key (free) |
+| NewsData API Key (optional) | [newsdata.io](https://newsdata.io/) → API key for the `.news` command |
 | Telegram Bot Token | Telegram → [@BotFather](https://t.me/BotFather) → `/newbot` |
 | Ngrok Auth Token | [dashboard.ngrok.com](https://dashboard.ngrok.com/get-started/your-authtoken) (free) |
 | Your WhatsApp number | International format e.g. `2347012345678` |
@@ -66,6 +67,7 @@ In Railway dashboard → your project → **Variables** tab, add:
 
 ```
 GEMINI_KEY=your_gemini_api_key
+NEWS_DATA_API_KEY=your_newsdata_api_key  # Optional: enables .news
 TELEGRAM_BOT_TOKEN=your_telegram_token
 NGROK_AUTH_TOKEN=your_ngrok_token
 ADMIN_PASSWORD=your_secure_password
@@ -170,6 +172,7 @@ heroku create giftaxis-md-yourname
 ```bash
 # Set environment variables
 heroku config:set GEMINI_KEY=your_key
+heroku config:set NEWS_DATA_API_KEY=your_newsdata_key
 heroku config:set TELEGRAM_BOT_TOKEN=your_token
 heroku config:set NGROK_AUTH_TOKEN=your_token
 heroku config:set ADMIN_PASSWORD=your_password
@@ -209,12 +212,12 @@ This gives you the most control. Any VPS with 1GB RAM minimum works.
 ssh root@your.server.ip.address
 ```
 
-### Step 2 — Install Node.js 22
+### Step 2 — Install Node.js 22.13 or newer
 
 ```bash
 curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt-get install -y nodejs
-node --version   # Should show v20.x.x
+node --version   # Should show v22.13.0 or newer
 ```
 
 ### Step 3 — Install PM2 (Process Manager)
