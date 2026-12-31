@@ -1454,6 +1454,9 @@ console.log(`📦 [Bot ${BOT_INDEX}] Loaded ${commands.size} commands.`);
 
 server.listen(PORT, "0.0.0.0", async () => {
     console.log(`🌐 [Bot ${BOT_INDEX}] Dashboard running on port ${PORT}`);
+    const detectedPublicIp = await ngrokManager.detectPublicIp();
+    if (detectedPublicIp) console.log(`🌐 [Bot ${BOT_INDEX}] Backup public host: http://${detectedPublicIp}:${PORT}`);
+    else console.warn(`[Bot ${BOT_INDEX}] Public IP detection unavailable; Ngrok remains the public host.`);
 
     if (config.ngrokEnabled !== false) {
         const publicUrl = await ngrokManager.startTunnel(PORT, config.ngrokAuthToken);
