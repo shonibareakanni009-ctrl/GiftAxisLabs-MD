@@ -1050,10 +1050,13 @@ async function startGiftAxisInternal() {
     if (config.autoStatus) {
         sock.ev.on("messages.upsert", async (chatUpdate) => {
             if (sock !== activeSock) return;
-            try {
-                const m = chatUpdate.messages[0];
-                if (m.key.remoteJid === "status@broadcast") await sock.readMessages([m.key]);
-            } catch (_) {}
+            for (const message of chatUpdate.messages || []) {
+                try {
+                    if (message?.key?.remoteJid === "status@broadcast") {
+                        await activeSock.readMessages([message.key]);
+                    }
+                } catch (_) {}
+            }
         });
     }
 
