@@ -16,9 +16,9 @@
     "fs-extra": "^11.1.1",
     "node-telegram-bot-api": "^0.64.0",
     "form-data": "^4.0.0",
-    "ngrok": "^4.3.3",
     "dotenv": "^16.4.5",
-    "@google/genai": "^3.12.0"
+    "@google/genai": "^3.12.0",
+    "@ngrok/ngrok": "^1.8.1"
   },
   "scripts": {
     "start": "node index.js",
