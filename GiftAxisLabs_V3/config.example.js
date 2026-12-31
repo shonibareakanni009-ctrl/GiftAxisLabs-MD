@@ -19,7 +19,7 @@ module.exports = {
 
     telegramOwnerId: process.env.TELEGRAM_OWNER_ID || "",
 
-    ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || "",
+    ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || process.env.NGROK_AUTHTOKEN || "",
     ngrokEnabled:   process.env.NGROK_ENABLED !== "false",
     publicIp:       process.env.PUBLIC_IP || "",
 
