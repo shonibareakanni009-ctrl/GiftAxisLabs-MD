@@ -3,7 +3,6 @@ const path = require("path");
 
 module.exports = {
     name: "rob",
-    alias: ["steal"],
     description: "Attempt to rob a mentioned player",
     category: "tools",
     async execute(sock, m, args, reply) {
@@ -27,7 +26,7 @@ module.exports = {
             db[userId].balance = (db[userId].balance || 0) + stolen;
             await fs.writeJson(dbPath, db);
             return reply("🦹 Robbery successful! You stole $" + stolen + " from @" + mentioned.split("@")[0] +
-                ".\n💳 Your balance: $" + db[userId].balance, { mentions: [mentioned] });
+                ".\n💳 Your balance: $" + db[userId].balance);
         }
 
         const fine = Math.min(db[userId].balance || 0, Math.floor(Math.random() * 50) + 20);
