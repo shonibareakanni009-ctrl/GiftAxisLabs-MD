@@ -53,6 +53,7 @@ jobs:
             -x './.git/*' \
                './.env' './.env.*' \
                './session*/**' \
+               './session*.db*' \
                './auth_info*/**' \
                './data/**' \
                './public/generated/**' \
