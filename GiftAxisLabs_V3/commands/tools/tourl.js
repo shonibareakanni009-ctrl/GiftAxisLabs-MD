@@ -5,7 +5,7 @@ const FormData = require("form-data");
 
 module.exports = {
     name: "tourl",
-    alias: ["upload", "url"],
+    alias: ["hosturl", "url"],
     desc: "Converts a replied image/video into a permanent link.",
     async execute(sock, m, args, reply) {
         const quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
