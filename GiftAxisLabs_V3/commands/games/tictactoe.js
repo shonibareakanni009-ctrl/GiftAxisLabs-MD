@@ -22,6 +22,7 @@ function checkWin(b, p) {
 module.exports = [
   {
     name: "tictactoe", alias: ["ttt","xo"],
+    replyCommand: "move",
     description: "Challenge someone to Tic Tac Toe",
     category: "games", groupOnly: true,
     async execute(sock, m, args, reply) {
