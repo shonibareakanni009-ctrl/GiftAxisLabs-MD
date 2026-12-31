@@ -21,8 +21,11 @@ function registerOutgoing(chatId, sent, context = commandContext.getStore()) {
     });
     return sent;
 }
-function runWithCommand(commandName, chatId, sender, callback, replyCommand) {
-    return commandContext.run({ commandName, chatId: String(chatId), sender: String(sender), replyCommand }, callback);
+function runWithCommand(commandName, chatId, sender, callback, replyCommand, replyEnabled, replyOwnerOnly) {
+    return commandContext.run({
+        commandName, chatId: String(chatId), sender: String(sender), replyCommand,
+        replyEnabled: !!replyEnabled, replyOwnerOnly: !!replyOwnerOnly
+    }, callback);
 }
 function wrapSocket(sock) {
     if (!sock || sock.__giftAxisReplyWrapped) return sock;
@@ -58,14 +61,13 @@ async function dispatchReply(commands, sock, message, body, reply) {
     const context = getReplyContext(message);
     if (!context) return false;
     const chatId = message.key?.remoteJid;
-    const key = promptKey(chatId, context.stanzaId);
-    const prompt = prompts.get(key);
+    const prompt = prompts.get(promptKey(chatId, context.stanzaId));
     if (!prompt) return false;
     const sender = message.key?.participant || chatId;
     if (prompt.owner && prompt.owner !== String(sender)) return false;
-    if (prompt.expiresAt <= Date.now()) { prompts.delete(key); return false; }
+    if (prompt.expiresAt <= Date.now()) { prompts.delete(promptKey(chatId, context.stanzaId)); return false; }
     const command = commands.get(prompt.replyCommand) || commands.get(prompt.commandName);
-    if (!command) { prompts.delete(key); return false; }
+    if (!command) return false;
     const args = String(body || "").trim().split(/\s+/).filter(Boolean);
     try {
         return await runWithCommand(prompt.commandName, chatId, sender, async () => {
