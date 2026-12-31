@@ -1079,7 +1079,7 @@ async function startGiftAxisInternal() {
         for (const m of chatUpdate.messages || []) {
             await (async () => {
                 try {
-                if (!m?.message || !m.key?.remoteJid || m.key.remoteJid === "status@broadcast") continue;
+                if (!m?.message || !m.key?.remoteJid || m.key.remoteJid === "status@broadcast") return;
 
                 // Accept linked-account messages and incoming messages from the configured owner.
                 const fromMe = !!m.key.fromMe;
