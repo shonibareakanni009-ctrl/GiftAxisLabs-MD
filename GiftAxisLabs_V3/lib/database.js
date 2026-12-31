@@ -321,7 +321,7 @@ function removeAllowedTgUser(chatId) {
 }
 
 function isTgUserAllowed(chatId) {
-    if (!db.allowedTgUsers || db.allowedTgUsers.length === 0) return true;
+    if (!db.allowedTgUsers || db.allowedTgUsers.length === 0) return false;
     return db.allowedTgUsers.includes(chatId.toString());
 }
 
