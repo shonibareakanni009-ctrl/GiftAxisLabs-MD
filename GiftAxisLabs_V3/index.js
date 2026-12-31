@@ -1,4 +1,10 @@
-const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require("@whiskeysockets/baileys");
+let baileysApi = null;
+let makeWASocket = null;
+let useMultiFileAuthState = null;
+let useSqliteAuthState = null;
+let migrateAuthState = null;
+let makeCacheableSignalKeyStore = null;
+let DisconnectReason = null;
 const pino = require("pino");
 const { Boom } = require("@hapi/boom");
 const fs = require("fs");
@@ -22,6 +28,7 @@ const fsExtra       = require("fs-extra");
 const BOT_INDEX = parseInt(process.env.BOT_INDEX || process.argv[2] || "1");
 const PORT = parseInt(process.env.PORT || (2999 + BOT_INDEX));
 const SESSION_DIR = path.join(__dirname, `session${BOT_INDEX}`);
+const SESSION_DB_PATH = path.join(__dirname, `session${BOT_INDEX}.db`);
 const TG_TOKEN_KEY = BOT_INDEX === 1 ? "telegramBotToken" : `telegramBotToken${BOT_INDEX}`;
 const TG_TOKEN = config[TG_TOKEN_KEY];
 
@@ -31,37 +38,99 @@ if (!TG_TOKEN) {
 }
 
 let store;
-try {
-    const { makeInMemoryStore } = require("@whiskeysockets/baileys");
-    if (typeof makeInMemoryStore === "function") {
-        store = makeInMemoryStore({ logger: pino().child({ level: "silent", stream: "store" }) });
-    } else throw new Error("not a function");
-} catch (e) {
-    console.log(`⚠️ [Bot ${BOT_INDEX}] makeInMemoryStore not available. Using fallback.`);
-    store = {
-        messages: {}, contacts: {},
-        bind: (ev) => {
-            ev.on("messages.upsert", ({ messages }) => {
-                for (const msg of messages) {
-                    const jid = msg.key.remoteJid;
-                    if (!store.messages[jid]) store.messages[jid] = {};
-                    store.messages[jid][msg.key.id] = msg;
-                }
-            });
-        },
-        loadMessage: async (jid, id) => store.messages[jid]?.[id] || null,
-        toJSON: () => ({}), fromJSON: () => {}
-    };
-}
+store = {
+    messages: Object.create(null),
+    contacts: Object.create(null),
+    bind: (ev) => {
+        ev.on("messages.upsert", ({ messages }) => {
+            for (const msg of messages || []) {
+                const jid = msg?.key?.remoteJid;
+                const id = msg?.key?.id;
+                if (!jid || !id) continue;
+                if (!store.messages[jid]) store.messages[jid] = Object.create(null);
+                store.messages[jid][id] = msg;
+            }
+        });
+    },
+    loadMessage: async (jid, id) => store.messages[jid]?.[id] || null,
+    toJSON: () => ({}),
+    fromJSON: () => {}
+};
 
 let sock = null;
 let authState = null;
+let saveAuthStateCreds = null;
+let closeAuthState = null;
 let reconnectTimer = null;
 let reminderInterval = null;
 let startInProgress = false;
 let pairingInProgress = false;
 
 const normalizeJid = (value) => String(value || "").replace(/:\d+(?=@)/, "").toLowerCase();
+
+
+async function loadBaileysApi() {
+    if (baileysApi) return baileysApi;
+    // Baileys v7 is ESM-only; load it dynamically from this CommonJS entry point.
+    baileysApi = await import("@whiskeysockets/baileys");
+    makeWASocket = baileysApi.default;
+    useMultiFileAuthState = baileysApi.useMultiFileAuthState;
+    useSqliteAuthState = baileysApi.useSqliteAuthState;
+    migrateAuthState = baileysApi.migrateAuthState;
+    makeCacheableSignalKeyStore = baileysApi.makeCacheableSignalKeyStore;
+    DisconnectReason = baileysApi.DisconnectReason;
+    const required = { makeWASocket, useMultiFileAuthState, useSqliteAuthState, migrateAuthState, makeCacheableSignalKeyStore, DisconnectReason };
+    for (const [name, value] of Object.entries(required)) {
+        if (!value) throw new Error("Installed Baileys package is missing required v7 export: " + name);
+    }
+    return baileysApi;
+}
+
+async function openAuthState() {
+    await loadBaileysApi();
+    const sqlite = await useSqliteAuthState({ dbPath: SESSION_DB_PATH });
+    const legacyCredsPath = path.join(SESSION_DIR, "creds.json");
+
+    // Keep the old multi-file directory untouched as a backup during migration.
+    if (!sqlite.state.creds?.registered && fs.existsSync(legacyCredsPath)) {
+        const legacy = await useMultiFileAuthState(SESSION_DIR);
+        if (legacy.state.creds?.registered) {
+            try {
+                const migration = await migrateAuthState({ from: legacy.state, to: sqlite.state });
+                if (!migration?.verified) {
+                    const warningText = migration?.warnings?.length ? " " + migration.warnings.join("; ") : "";
+                    throw new Error("Baileys could not verify the WhatsApp session migration." + warningText + " The original session folder has been kept. Do not delete it.");
+                }
+                await sqlite.saveCreds();
+                console.log(`[Bot ${BOT_INDEX}] WhatsApp session migrated to SQLite. Original backup kept at ${SESSION_DIR}.`);
+                if (migration.warnings?.length) console.warn(`[Bot ${BOT_INDEX}] Session migration warnings:`, migration.warnings);
+            } catch (error) {
+                sqlite.close();
+                throw error;
+            }
+        }
+    }
+    return sqlite;
+}
+
+function releaseAuthState() {
+    const close = closeAuthState;
+    closeAuthState = null;
+    saveAuthStateCreds = null;
+    authState = null;
+    try { close?.(); } catch (error) {
+        console.error(`[Bot ${BOT_INDEX}] Could not close SQLite auth store:`, error.message);
+    }
+}
+
+function clearSessionArtifacts() {
+    releaseAuthState();
+    try { fs.rmSync(SESSION_DIR, { recursive: true, force: true }); } catch (_) {}
+    try { fs.mkdirSync(SESSION_DIR, { recursive: true }); } catch (_) {}
+    for (const suffix of ["", "-wal", "-shm", "-journal"]) {
+        try { fs.rmSync(SESSION_DB_PATH + suffix, { force: true }); } catch (_) {}
+    }
+}
 
 function scheduleReconnect(reason = "connection lost") {
     if (reconnectTimer) return;
@@ -264,9 +333,11 @@ tgBot.onText(/\/unpair/, async (msg) => {
     const chatId = msg.chat.id;
     if (!isTgAdmin(chatId)) return tgBot.sendMessage(chatId, "❌ Admin only. Contact the bot owner to disconnect this WhatsApp session.");
     try {
-        if (sock?.logout) await sock.logout().catch(() => {});
-        fs.rmSync(SESSION_DIR, { recursive: true, force: true });
-        fs.mkdirSync(SESSION_DIR, { recursive: true });
+        const previousSocket = sock;
+        if (previousSocket?.logout) await previousSocket.logout().catch(() => {});
+        if (sock === previousSocket) sock = null;
+        clearSessionArtifacts();
+        scheduleReconnect("session was unpaired");
         for (const [sessionId] of database.getActiveSessions()) {
             if (sessionId.endsWith(`_bot${BOT_INDEX}`)) database.removeSession(sessionId);
         }
@@ -739,9 +810,11 @@ io.on("connection", (socket) => {
                     socket.emit("adminAction", { success: true, message: "Shutting down..." });
                     setTimeout(() => process.exit(1), 1000); break;
                 case "clearSessions": {
-                    if (sock?.logout) await sock.logout().catch(() => {});
-                    fs.rmSync(SESSION_DIR, { recursive: true, force: true });
-                    fs.mkdirSync(SESSION_DIR, { recursive: true });
+                    const previousSocket = sock;
+                    if (previousSocket?.logout) await previousSocket.logout().catch(() => {});
+                    if (sock === previousSocket) sock = null;
+                    clearSessionArtifacts();
+                    scheduleReconnect("admin cleared the session");
                     for (const [sessionId] of database.getActiveSessions()) {
                         if (sessionId.endsWith(`_bot${BOT_INDEX}`)) database.removeSession(sessionId);
                     }
@@ -943,6 +1016,7 @@ async function startGiftAxis() {
 }
 
 async function startGiftAxisInternal() {
+    await loadBaileysApi();
     if (!fs.existsSync(SESSION_DIR)) {
         fs.mkdirSync(SESSION_DIR, { recursive: true });
         console.log(`[Bot ${BOT_INDEX}] Session directory created: ${SESSION_DIR}`);
@@ -962,18 +1036,22 @@ async function startGiftAxisInternal() {
         }
     }
 
-    const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
+    const authStore = await openAuthState();
+    const { state, saveCreds, close } = authStore;
     authState = state;
-    console.log(`[Bot ${BOT_INDEX}] WhatsApp auth state: ${state.creds?.registered ? "registered session found" : "no registered session"} (directory: ${SESSION_DIR})`);
-    const { version } = await fetchLatestBaileysVersion();
+    saveAuthStateCreds = saveCreds;
+    closeAuthState = close;
+    console.log(`[Bot ${BOT_INDEX}] WhatsApp auth state: ${state.creds?.registered ? "registered SQLite session found" : "no registered session"} (database: ${SESSION_DB_PATH})`);
 
     sock = makeWASocket({
-        version,
         logger: pino({ level: "silent" }),
-        auth: state,
+        auth: {
+            creds: state.creds,
+            keys: makeCacheableSignalKeyStore(state.keys)
+        },
+        autoConnect: false,
         browser: ["Gift Axis Labs", "Chrome", "3.0.0"],
         syncFullHistory: false,
-        printQRInTerminal: false,
         markOnlineOnConnect: false,
         generateHighQualityLinkPreview: false,
         getMessage: async (key) => {
@@ -1008,13 +1086,27 @@ async function startGiftAxisInternal() {
             io.emit("status", "🔴 Offline");
 
             if (reason === DisconnectReason.loggedOut) {
-                try {
-                    fs.rmSync(SESSION_DIR, { recursive: true, force: true });
-                    fs.mkdirSync(SESSION_DIR, { recursive: true });
-                } catch (_) {}
+                clearSessionArtifacts();
+                if (sock === activeSock) sock = null;
+                scheduleReconnect(reasonName);
+            } else if (
+                reason === DisconnectReason.connectionReplaced ||
+                reason === DisconnectReason.multideviceMismatch ||
+                reason === DisconnectReason.forbidden
+            ) {
+                if (sock === activeSock) sock = null;
+                releaseAuthState();
+                io.emit("status", "⚠️ WhatsApp connection needs attention");
+                console.error(`[Bot ${BOT_INDEX}] Not reconnecting automatically after ${reasonName}.`);
+            } else {
+                // Baileys v7 can reconnect the same socket for transient drops and restartRequired.
+                activeSock.connect().catch((error) => {
+                    if (sock !== activeSock) return;
+                    console.error(`[Bot ${BOT_INDEX}] Same-socket reconnect failed:`, error.message);
+                    sock = null;
+                    scheduleReconnect(reasonName);
+                });
             }
-            if (sock === activeSock) sock = null;
-            scheduleReconnect(reasonName);
 
         } else if (connection === "open") {
             if (reconnectTimer) {
@@ -1027,9 +1119,11 @@ async function startGiftAxisInternal() {
         }
     });
 
-    activeSock.ev.on("creds.update", (update) => {
+    activeSock.ev.on("creds.update", () => {
         if (sock !== activeSock) return;
-        saveCreds(update);
+        Promise.resolve(saveCreds()).catch((error) => {
+            console.error(`[Bot ${BOT_INDEX}] Failed to persist WhatsApp credentials:`, error.message);
+        });
     });
 
     sock.ev.on("group-participants.update", async (update) => {
@@ -1039,14 +1133,20 @@ async function startGiftAxisInternal() {
             const groupId = update.id;
             const gs = database.getGroupSettings(groupId);
             if (!gs.antibot) return;
-            for (const participant of update.participants) {
-                const num = participant.split("@")[0];
-                if (num.length > 15 || num.includes("bot")) {
+            for (const participant of update.participants || []) {
+                // Baileys v7 emits participant objects and may identify members by LID.
+                const participantJid = typeof participant === "string" ? participant : participant?.id;
+                const phoneJid = typeof participant === "string" ? participant : (participant?.phoneNumber || "");
+                const isPhoneJid = String(phoneJid).endsWith("@s.whatsapp.net");
+                const number = String(phoneJid).split("@")[0];
+                // Never treat a LID as an over-length phone number; LIDs are not phone numbers.
+                const looksLikeBot = isPhoneJid && (/^\\d{16,}$/.test(number) || /bot/i.test(number));
+                if (participantJid && looksLikeBot) {
                     try {
-                        await sock.groupParticipantsUpdate(groupId, [participant], "remove");
+                        await sock.groupParticipantsUpdate(groupId, [participantJid], "remove");
                         await sock.sendMessage(groupId, {
-                            text: `🤖 Anti-Bot: @${num} removed!` + config.footer,
-                            mentions: [participant]
+                            text: `🤖 Anti-Bot: @${number} removed!` + config.footer,
+                            mentions: [participantJid]
                         });
                     } catch (_) {}
                 }
@@ -1097,9 +1197,18 @@ async function startGiftAxisInternal() {
                 const fromMe = !!m.key.fromMe;
                 const ownJid = normalizeJid(sock.user?.id);
                 const from = m.key.remoteJid;
-                const sender = fromMe ? (ownJid || m.key.participant || from) : (m.key.participant || from);
+                const sender = fromMe
+                    ? (ownJid || m.key.participant || from)
+                    : (m.key.participant || m.key.participantAlt || from);
                 const ownerJids = new Set((Array.isArray(config.ownerNumber) ? config.ownerNumber : []).map(normalizeJid));
-                const senderIsOwner = fromMe || ownerJids.has(normalizeJid(sender));
+                const senderCandidates = [
+                    sender,
+                    m.key.participant,
+                    m.key.participantAlt,
+                    m.key.remoteJid,
+                    m.key.remoteJidAlt
+                ].map(normalizeJid).filter(Boolean);
+                const senderIsOwner = fromMe || senderCandidates.some((jid) => ownerJids.has(jid));
 
             // Unwrap common WhatsApp message containers before reading text/captions.
             let content = m.message;
@@ -1447,6 +1556,14 @@ async function startGiftAxisInternal() {
                 }
             })();
         }
+    });
+
+    // Start only after all listeners are registered, so pairing and status events are not missed.
+    activeSock.connect().catch((error) => {
+        if (sock !== activeSock) return;
+        console.error(`[Bot ${BOT_INDEX}] Baileys connection failed:`, error.message);
+        sock = null;
+        scheduleReconnect("connection startup failure");
     });
 }
 
