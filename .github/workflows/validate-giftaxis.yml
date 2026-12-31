@@ -1,14 +1,13 @@
 name: Validate GiftAxis Bot
+
 on:
   push:
-    paths:
-      - "GiftAxisLabs_V3/**"
   pull_request:
-    paths:
-      - "GiftAxisLabs_V3/**"
+
 jobs:
-  command-validation:
+  project-validation:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -17,6 +16,6 @@ jobs:
       - name: Install dependencies
         working-directory: GiftAxisLabs_V3
         run: npm install --ignore-scripts
-      - name: Validate command syntax and exports
+      - name: Check project JavaScript syntax and command registry
         working-directory: GiftAxisLabs_V3
-        run: npm run check:project
+        run: npm test
