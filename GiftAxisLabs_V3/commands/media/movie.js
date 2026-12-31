@@ -49,7 +49,7 @@ module.exports = {
         if (!link) return reply("✅ This movie is already cached, but no public link is configured. Set PUBLIC_URL or enable the public tunnel.");
         pending.delete(key);
         return reply("✅ *Already saved in GiftAxis MD*\n🎬 " + cached.title +
-          "\n📦 " + sizeText(cached.size) + "\n⬇️ Download: " + link);
+          "\n📦 " + sizeText(cached.size) + "\n👤 Attribution: " + (cached.creator || "Unknown creator") + "\n📜 Licence: " + cached.licenseUrl + "\n⬇️ Download: " + link);
       }
       state.selected = item;
       state.results = null;
@@ -77,7 +77,7 @@ module.exports = {
         if (!link) return reply("✅ Saved locally: " + record.title + "\n📦 " + sizeText(record.size) +
           "\nNo public URL is configured. Set PUBLIC_URL or enable the public tunnel to share it.");
         return reply("✅ *Movie saved successfully*\n🎬 " + record.title + "\n📦 " +
-          sizeText(record.size) + "\n⬇️ Your download link: " + link +
+          sizeText(record.size) + "\n👤 Attribution: " + (record.creator || "Unknown creator") + "\n📜 Licence: " + record.licenseUrl + "\n⬇️ Your download link: " + link +
           "\n\nThe file is cached locally for future requests.");
       } catch (error) {
         pending.delete(key);
