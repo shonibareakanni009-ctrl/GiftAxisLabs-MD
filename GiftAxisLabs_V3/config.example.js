@@ -4,7 +4,7 @@ module.exports = {
     botName:     "𝐆𝐈𝐅𝐓-𝐀𝐗𝐈𝐒 𝐌𝐃",
     ownerName:   "Gift",
 
-    ownerNumber: [process.env.OWNER_NUMBER ? process.env.OWNER_NUMBER + "@s.whatsapp.net" : "YOUR_NUMBER@s.whatsapp.net"],
+    ownerNumber: process.env.OWNER_NUMBER ? [process.env.OWNER_NUMBER.replace(/[^0-9]/g, "") + "@s.whatsapp.net"] : [],
 
     prefix: ".",
 
@@ -22,12 +22,12 @@ module.exports = {
     ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || "",
     ngrokEnabled:   process.env.NGROK_ENABLED !== "false",
 
-    openPairing: true,
+    openPairing: process.env.OPEN_PAIRING === "true",
 
-    adminUser:     process.env.ADMIN_USER     || "admin",
-    adminPassword: process.env.ADMIN_PASSWORD || "change-this-password",
+    adminUser:     process.env.ADMIN_USER     || "",
+    adminPassword: process.env.ADMIN_PASSWORD || "",
 
-    apiSecretKey: process.env.API_SECRET_KEY || "giftaxis-secret-change-me",
+    apiSecretKey: process.env.API_SECRET_KEY || "",
 
     footer: "\n\n> ᴘᴏᴡᴇʀᴇᴅ ʙʏ Gift Axis Labs™",
 
