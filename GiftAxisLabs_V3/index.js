@@ -981,6 +981,7 @@ async function startGiftAxisInternal() {
             return msg?.message || undefined;
         }
     });
+    replyRouter.wrapSocket(sock);
     const activeSock = sock;
 
     store.bind(activeSock.ev);
@@ -1399,13 +1400,13 @@ async function startGiftAxisInternal() {
                 }
             }
 
-            if (await replyRouter.dispatchReply(commands, sock, m, body)) return;
+            const reply = (text) => sock.sendMessage(from, { text: text + config.footer }, { quoted: m });
+            if (await replyRouter.dispatchReply(commands, sock, m, body, reply)) return;
 
             if (!body || !body.startsWith(config.prefix)) return;
 
             database.trackCommand(sender);
 
-            const reply = (text) => sock.sendMessage(from, { text: text + config.footer }, { quoted: m });
             const sendImage = (url, caption) => sock.sendMessage(from, { image: { url }, caption: caption + config.footer }, { quoted: m });
             const sendSticker = (buffer) => sock.sendMessage(from, { sticker: buffer }, { quoted: m });
 
@@ -1435,7 +1436,7 @@ async function startGiftAxisInternal() {
                     }
                 }
                 try {
-                    await command.execute(sock, m, args, reply);
+                    await replyRouter.runWithCommand(cmdName, from, sender, () => command.execute(sock, m, args, reply), command.replyCommand);
                 } catch (e) {
                     console.error(`❌ [Bot ${BOT_INDEX}] Error in command ${cmdName}:`, e.message);
                     reply(config.msg.error + `\n\n_${e.message}_`);
