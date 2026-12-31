@@ -112,8 +112,9 @@ function setRole(groupId, userId, role) {
 }
 
 function addXP(groupId, userId, amount) {
-    if (!ldb.students[groupId]?.[userId]) return;
-    ldb.students[groupId][userId].xp = (ldb.students[groupId][userId].xp || 0) + amount;
+    const xp = Number(amount);
+    if (!ldb.students[groupId]?.[userId] || !Number.isFinite(xp) || xp <= 0 || xp > 1000) return;
+    ldb.students[groupId][userId].xp = (ldb.students[groupId][userId].xp || 0) + xp;
     saveLDB();
 }
 
@@ -260,10 +261,11 @@ function recordAnswer(groupId, userId, userName, questionIndex, isCorrect, point
     if (!quiz) return;
     if (!quiz.answered[questionIndex]) quiz.answered[questionIndex] = {};
     if (Object.prototype.hasOwnProperty.call(quiz.answered[questionIndex], userId)) return false;
-    quiz.answered[questionIndex][userId] = isCorrect;
-    if (isCorrect) {
-        quiz.scores[userId] = (quiz.scores[userId] || 0) + points;
-        addXP(groupId, userId, points);
+    quiz.answered[questionIndex][userId] = !!isCorrect;
+    const safePoints = Math.max(0, Math.min(100, Number(points) || 0));
+    if (isCorrect && safePoints > 0) {
+        quiz.scores[userId] = (quiz.scores[userId] || 0) + safePoints;
+        addXP(groupId, userId, safePoints);
     }
     saveLDB();
     return true;
