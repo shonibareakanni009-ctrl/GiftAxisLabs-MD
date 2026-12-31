@@ -932,6 +932,7 @@ async function startGiftAxis() {
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
+    console.log(`[Bot ${BOT_INDEX}] WhatsApp auth state: ${state.creds?.registered ? "registered session found" : "no registered session"} (directory: ${SESSION_DIR})`);
     const { version } = await fetchLatestBaileysVersion();
 
     sock = makeWASocket({
@@ -1041,18 +1042,26 @@ async function startGiftAxis() {
 
     sock.ev.on("messages.upsert", async (chatUpdate) => {
         try {
-            const m = chatUpdate.messages[0];
-            if (!m.message || m.key.fromMe) return;
+            const m = chatUpdate.messages?.[0];
+            if (!m?.message || m.key.fromMe) return;
 
+            // Unwrap common WhatsApp message containers before reading text/captions.
+            const content = m.message.ephemeralMessage?.message ||
+                            m.message.viewOnceMessage?.message ||
+                            m.message.viewOnceMessageV2?.message ||
+                            m.message.documentWithCaptionMessage?.message ||
+                            m.message;
             const from = m.key.remoteJid;
             const sender = m.key.participant || from;
-            const type = Object.keys(m.message)[0];
-            const body = (type === "conversation") ? m.message.conversation :
-                         (type === "extendedTextMessage") ? m.message.extendedTextMessage.text :
-                         (type === "imageMessage") ? m.message.imageMessage?.caption || "" :
-                         (type === "videoMessage") ? m.message.videoMessage?.caption || "" :
-                         (type === "buttonsResponseMessage") ? m.message.buttonsResponseMessage?.selectedButtonId || "" :
-                         (type === "listResponseMessage") ? m.message.listResponseMessage?.singleSelectReply?.selectedRowId || "" :
+            const type = Object.keys(content)[0];
+            const body = (type === "conversation") ? content.conversation :
+                         (type === "extendedTextMessage") ? content.extendedTextMessage?.text || "" :
+                         (type === "imageMessage") ? content.imageMessage?.caption || "" :
+                         (type === "videoMessage") ? content.videoMessage?.caption || "" :
+                         (type === "documentMessage") ? content.documentMessage?.caption || "" :
+                         (type === "buttonsResponseMessage") ? content.buttonsResponseMessage?.selectedButtonId || "" :
+                         (type === "listResponseMessage") ? content.listResponseMessage?.singleSelectReply?.selectedRowId || "" :
+                         (type === "templateButtonReplyMessage") ? content.templateButtonReplyMessage?.selectedId || "" :
                          "";
 
             database.trackUser(sender, m.pushName || "Unknown");
@@ -1332,6 +1341,7 @@ async function startGiftAxis() {
             const args = body.slice(config.prefix.length).trim().split(/ +/);
             const cmdName = args.shift().toLowerCase();
             const command = commands.get(cmdName);
+            console.log(`[Bot ${BOT_INDEX}] Received command "${cmdName}" in ${from.endsWith("@g.us") ? "group" : "private chat"}; registered=${!!command}`);
 
             if (command) {
                 if (command.ownerOnly && !config.ownerNumber.includes(sender)) {
