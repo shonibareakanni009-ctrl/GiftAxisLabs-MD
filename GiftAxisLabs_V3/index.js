@@ -15,6 +15,7 @@ const geminiAgent   = require("./lib/geminiAgent");
 const learningDB    = require("./lib/learningDB");
 const fileServer    = require("./lib/fileServer");
 const movieLibrary = require("./lib/movieLibrary");
+const replyRouter = require("./lib/replyRouter");
 const os            = require("os");
 const fsExtra       = require("fs-extra");
 
@@ -1398,8 +1399,7 @@ async function startGiftAxisInternal() {
                 }
             }
 
-            const songCommand = commands.get("song");
-            if (songCommand?.handleReply && await songCommand.handleReply(sock, m, body)) return;
+            if (await replyRouter.dispatchReply(commands, sock, m, body)) return;
 
             if (!body || !body.startsWith(config.prefix)) return;
 
