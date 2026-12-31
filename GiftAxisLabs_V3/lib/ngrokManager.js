@@ -13,7 +13,7 @@ async function detectPublicIp() {
         try {
             const response = await axios.get(endpoint, { timeout: 7000 });
             const candidate = response.data?.ip || response.data?.ip_address;
-            if (candidate && /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(candidate)) {
+            if (candidate && /^(?:\d{1,3}\.){3}\d{1,3}$/.test(candidate)) {
                 _publicIp = candidate;
                 console.log(`🌐 [Network] Detected public IP: ${_publicIp}`);
                 return _publicIp;
