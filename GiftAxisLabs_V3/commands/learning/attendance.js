@@ -77,6 +77,7 @@ module.exports = [
 
     {
         name:        "endclass",
+        adminOnly:   true,
         aliases:     ["closeclass", "finishclass"],
         description: "Close attendance and generate report",
         category:    "learning",
