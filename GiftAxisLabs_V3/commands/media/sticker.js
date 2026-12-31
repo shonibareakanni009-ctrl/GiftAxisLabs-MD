@@ -1,6 +1,6 @@
 const config = require("../../config");
 module.exports = {
-    name: "sticker", alias: ["s","stk"],
+    name: "sticker", alias: ["stk"],
     async execute(sock, m, args, reply) {
         const quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
         const from = m.key.remoteJid;
