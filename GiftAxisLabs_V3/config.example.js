@@ -21,7 +21,7 @@ module.exports = {
     newsDataApiKey: process.env.NEWS_DATA_API_KEY || "",
 
     ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || process.env.NGROK_AUTHTOKEN || "",
-    ngrokEnabled:   process.env.NGROK_ENABLED !== "false",
+    ngrokEnabled:   process.env.NGROK_ENABLED === "true",
     publicIp:       process.env.PUBLIC_IP || "",
 
     openPairing: process.env.OPEN_PAIRING === "true",
