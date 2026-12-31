@@ -61,6 +61,10 @@ nano config.js   # Fill in your tokens
 node index.js
 ```
 
+### Optional code execution
+
+The `.run` command uses a self-hosted [Piston](https://github.com/engineer-man/piston) server. The public Piston API is no longer open for unrestricted anonymous use. Set `PISTON_API_URL` to your server base URL (for example, `http://127.0.0.1:2000`) to enable code execution. Leave it blank to disable `.run` safely.
+
 ### Optional news search
 
 Set `NEWS_DATA_API_KEY` in `.env` to enable `.news`. Get a key from [NewsData.io](https://newsdata.io/). The command uses the current NewsData API v2 endpoint.
