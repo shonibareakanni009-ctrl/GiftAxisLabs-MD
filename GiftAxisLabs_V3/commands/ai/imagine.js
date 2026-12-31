@@ -1,10 +1,7 @@
 const config = require("../../config");
-const { GoogleGenerativeAI } = require("@google/generative-ai");
+const gemini = require("../../lib/geminiClient");
 async function ai(prompt) {
-  const genAI = new GoogleGenerativeAI(config.geminiKey);
-  const model = genAI.getGenerativeModel({ model: config.geminiModel || "gemini-2.0-flash" });
-  const result = await model.generateContent(prompt);
-  return result.response.text().trim();
+  return (await gemini.generateText(prompt)).trim();
 }
 module.exports = {
   name: "imagine", alias: ["prompt","imgprompt","aiart"],
