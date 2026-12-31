@@ -1,4 +1,4 @@
-
+require("dotenv").config({ path: require("path").join(__dirname, ".env") });
 
 module.exports = {
     botName:     "𝐆𝐈𝐅𝐓-𝐀𝐗𝐈𝐒 𝐌𝐃",
