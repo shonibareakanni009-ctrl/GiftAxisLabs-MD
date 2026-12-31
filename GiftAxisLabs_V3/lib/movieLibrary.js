@@ -168,4 +168,72 @@ function registerRoutes(app) {
   });
 }
 
-module.exports = { searchArchive, getCached, downloadArchiveMovie, linkFor, registerRoutes, allowedLicense };
+
+async function downloadDirectMovie(rawUrl, title) {
+  let parsed;
+  try { parsed = new URL(String(rawUrl || "")); } catch (_) { throw new Error("Provide a valid direct video URL."); }
+  if (parsed.protocol !== "https:" && parsed.protocol !== "http:") throw new Error("Only HTTP and HTTPS video links are supported.");
+  if (parsed.username || parsed.password) throw new Error("URLs containing embedded credentials are not supported.");
+  const host = parsed.hostname.toLowerCase();
+  if (!host || host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) throw new Error("Local and private hosts are not allowed.");
+  const dns = require("dns").promises;
+  const net = require("net");
+  const addresses = net.isIP(host) ? [{ address: host }] : await dns.lookup(host, { all: true });
+  if (!addresses.length || addresses.some(x => {
+    const ip = x.address.toLowerCase();
+    if (ip === "::1" || ip === "::" || ip.startsWith("fc") || ip.startsWith("fd") || ip.startsWith("fe80:")) return true;
+    if (ip.startsWith("::ffff:")) return true;
+    if (net.isIPv4(ip)) {
+      const p = ip.split(".").map(Number);
+      return p[0] === 10 || p[0] === 127 || p[0] === 0 || (p[0] === 169 && p[1] === 254) ||
+        (p[0] === 172 && p[1] >= 16 && p[1] <= 31) || (p[0] === 192 && p[1] === 168) ||
+        (p[0] === 100 && p[1] >= 64 && p[1] <= 127);
+    }
+    return false;
+  })) throw new Error("The URL resolves to a local or private network address.");
+  const filenameFromUrl = decodeURIComponent(path.basename(parsed.pathname || ""));
+  const ext = path.extname(filenameFromUrl).toLowerCase();
+  if (!VIDEO_EXTS.has(ext)) throw new Error("The URL must point directly to an MP4, M4V, or WebM file.");
+  const id = crypto.createHash("sha256").update(parsed.toString()).digest("hex").slice(0, 24);
+  const index = readIndex();
+  if (index["direct-" + id] && await fs.pathExists(index["direct-" + id].filePath)) return index["direct-" + id];
+  const filename = safeName(title || path.basename(filenameFromUrl, ext)) + "-" + id + ext;
+  const finalPath = path.join(STORE, filename);
+  const tempPath = finalPath + "." + crypto.randomBytes(6).toString("hex") + ".part";
+  try {
+    const response = await axios.get(parsed.toString(), {
+      responseType: "stream", timeout: 15 * 60 * 1000, maxRedirects: 0, maxContentLength: MAX_BYTES,
+      headers: { "User-Agent": "GiftAxisMD/1.0 authorised-direct-media-download" }
+    });
+    const contentType = String(response.headers["content-type"] || "").toLowerCase();
+    if (contentType.includes("text/html") || contentType.includes("application/json")) {
+      response.data.destroy();
+      throw new Error("The URL returned a webpage or API response, not a video file.");
+    }
+    const length = Number(response.headers["content-length"] || 0);
+    if (length > MAX_BYTES) { response.data.destroy(); throw new Error("The video exceeds the configured size limit."); }
+    let received = 0;
+    const limiter = new Transform({ transform(chunk, encoding, callback) {
+      received += chunk.length;
+      callback(received > MAX_BYTES ? new Error("The video exceeded the configured size limit.") : null, chunk);
+    }});
+    await pipeline(response.data, limiter, fs.createWriteStream(tempPath, { flags: "wx" }));
+    const stat = await fs.stat(tempPath);
+    if (!stat.size) throw new Error("The downloaded video is empty.");
+    await fs.move(tempPath, finalPath, { overwrite: true });
+    const record = { provider: "Authorised direct URL", identifier: "direct-" + id,
+      title: title || path.basename(filenameFromUrl, ext), creator: "User-provided source",
+      licenseUrl: "User-confirmed permission to download", filePath: finalPath,
+      fileName: filename, size: stat.size, token: crypto.randomBytes(24).toString("hex"),
+      downloadedAt: new Date().toISOString() };
+    index["direct-" + id] = record;
+    await fs.writeJson(INDEX, index, { spaces: 2 });
+    return record;
+  } catch (error) {
+    await fs.remove(tempPath).catch(() => {});
+    await fs.remove(finalPath).catch(() => {});
+    throw error;
+  }
+}
+
+module.exports = { searchArchive, getCached, downloadArchiveMovie, downloadDirectMovie, linkFor, registerRoutes, allowedLicense };
