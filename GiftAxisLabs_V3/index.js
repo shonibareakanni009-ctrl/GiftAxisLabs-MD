@@ -720,6 +720,7 @@ io.on("connection", (socket) => {
                     });
                     clearCache(commandRoot);
                     commands.clear();
+                    commandNames.clear();
                     loadCommands(commandRoot);
                     socket.emit("adminAction", { success: true, message: `Reloaded ${commands.size} command names and aliases.` });
                     break;
@@ -840,6 +841,7 @@ function getRecentActivity() {
 function fmtBytes(b) { if(b<1024) return b+"B"; if(b<1048576) return (b/1024).toFixed(1)+"KB"; return (b/1048576).toFixed(1)+"MB"; }
 
 const commands = new Map();
+const commandNames = new Set();
 global.botStartTime = Date.now();
 
 const loadCommands = (dir) => {
@@ -859,13 +861,25 @@ const loadCommands = (dir) => {
                         console.warn(`⚠️ Skipping invalid command export in ${fullPath}: missing execute()`);
                         continue;
                     }
-                    const keys = [cmd.name, ...(Array.isArray(cmd.alias) ? cmd.alias : []), ...(Array.isArray(cmd.aliases) ? cmd.aliases : [])]
-                        .filter(Boolean).map(key => String(key).toLowerCase());
-                    for (const key of keys) {
-                        if (commands.has(key) && commands.get(key) !== cmd) {
-                            console.warn(`⚠️ Duplicate command/alias "${key}" in ${fullPath}; later sorted file takes precedence.`);
+                    const primary = String(cmd.name).trim().toLowerCase();
+                    if (commandNames.has(primary) && commands.get(primary) !== cmd) {
+                        console.warn(`⚠️ Duplicate command name "${primary}" in ${fullPath}; later sorted file takes precedence.`);
+                    }
+                    commands.set(primary, cmd);
+                    commandNames.add(primary);
+
+                    const aliases = [...(Array.isArray(cmd.alias) ? cmd.alias : []), ...(Array.isArray(cmd.aliases) ? cmd.aliases : [])];
+                    for (const rawAlias of aliases) {
+                        const alias = String(rawAlias || "").trim().toLowerCase();
+                        if (!alias || alias === primary) continue;
+                        if (commandNames.has(alias)) {
+                            console.warn(`⚠️ Alias "${alias}" in ${fullPath} conflicts with a command name; keeping the command name.`);
+                            continue;
                         }
-                        commands.set(key, cmd);
+                        if (commands.has(alias) && commands.get(alias) !== cmd) {
+                            console.warn(`⚠️ Duplicate alias "${alias}" in ${fullPath}; later sorted file takes precedence.`);
+                        }
+                        commands.set(alias, cmd);
                     }
                 }
             } catch (e) {
