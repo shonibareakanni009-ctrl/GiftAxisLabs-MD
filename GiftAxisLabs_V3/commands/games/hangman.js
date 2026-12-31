@@ -11,7 +11,8 @@ const STAGES = [
 ];
 const WORDS = ["javascript","python","algorithm","database","frontend","backend","variable","function","component","recursion","interface","encryption","debugging","middleware","deployment","repository","asynchronous","inheritance","polymorphism","abstraction","useState","callback","promise","closure","prototype","mutation","framework","compiler","interpreter","threading"];
 module.exports = {
-  name: "hangman", alias: ["hm","wordguess"],
+  name: "hangman",
+    replyCommand: "hangman", alias: ["hm","wordguess"],
   description: "Play hangman - guess the programming word",
   category: "games",
   async execute(sock, m, args, reply) {
