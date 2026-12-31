@@ -1095,11 +1095,19 @@ async function startGiftAxisInternal() {
                 const senderIsOwner = fromMe || ownerJids.has(normalizeJid(sender));
 
             // Unwrap common WhatsApp message containers before reading text/captions.
-            const content = m.message.ephemeralMessage?.message ||
-                            m.message.viewOnceMessage?.message ||
-                            m.message.viewOnceMessageV2?.message ||
-                            m.message.documentWithCaptionMessage?.message ||
-                            m.message;
+            let content = m.message;
+            let isViewOnce = false;
+            // Unwrap nested WhatsApp containers (ephemeral, view-once, and caption wrappers).
+            for (let depth = 0; depth < 5; depth++) {
+                if (content.viewOnceMessage || content.viewOnceMessageV2) isViewOnce = true;
+                const nested = content.ephemeralMessage?.message ||
+                    content.viewOnceMessage?.message ||
+                    content.viewOnceMessageV2?.message ||
+                    content.documentWithCaptionMessage?.message ||
+                    content.deviceSentMessage?.message;
+                if (!nested) break;
+                content = nested;
+            }
             const type = Object.keys(content)[0];
             const body = (type === "conversation") ? content.conversation :
                          (type === "extendedTextMessage") ? content.extendedTextMessage?.text || "" :
@@ -1188,7 +1196,7 @@ async function startGiftAxisInternal() {
                     }
 
                     if (gs.antitag && !isGroupAdmin) {
-                        const mentions = m.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+                        const mentions = content?.extendedTextMessage?.contextInfo?.mentionedJid || [];
                         if (mentions.length >= 5) {
                             try { await sock.sendMessage(from, { delete: m.key }); } catch (_) {}
                             await sock.sendMessage(from, {
@@ -1199,9 +1207,9 @@ async function startGiftAxisInternal() {
                         }
                     }
 
-                    if (gs.antiviewonce && (type === "viewOnceMessage" || type === "viewOnceMessageV2")) {
+                    if (gs.antiviewonce && isViewOnce) {
                         try {
-                            const innerMsg = m.message?.viewOnceMessage?.message || m.message?.viewOnceMessageV2?.message;
+                            const innerMsg = content;
                             if (innerMsg) {
                                 const innerType = Object.keys(innerMsg)[0];
                                 if (innerType === "imageMessage" || innerType === "videoMessage") {
@@ -1233,7 +1241,7 @@ async function startGiftAxisInternal() {
                             const dur = Math.floor((Date.now()-a.since)/60000);
                             await sock.sendMessage(from,{text:"👋 Welcome back @"+sender.split("@")[0]+"! (AFK "+dur+"min: "+a.reason+")",mentions:[sender]},{quoted:m});
                         }
-                        const taggedMentions = m.message?.extendedTextMessage?.contextInfo?.mentionedJid||[];
+                        const taggedMentions = content?.extendedTextMessage?.contextInfo?.mentionedJid||[];
                         for(const tagged of taggedMentions){
                             if(afkU.has(tagged)){const a=afkU.get(tagged);const dur=Math.floor((Date.now()-a.since)/60000);await sock.sendMessage(from,{text:"💤 @"+tagged.split("@")[0]+" is AFK ("+dur+"min): "+a.reason,mentions:[tagged]},{quoted:m});}
                         }
