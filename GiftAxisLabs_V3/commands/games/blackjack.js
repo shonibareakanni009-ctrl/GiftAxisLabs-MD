@@ -34,6 +34,7 @@ function display(hand) { return hand.map(card => card.v + card.s).join("  "); }
 
 module.exports = {
     name: "blackjack",
+    replyCommand: "blackjack",
     alias: ["bj", "21game"],
     description: "Play Blackjack against the dealer — bet money",
     category: "games",
