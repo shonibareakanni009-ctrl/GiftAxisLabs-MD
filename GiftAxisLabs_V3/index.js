@@ -901,8 +901,9 @@ const loadCommands = (dir) => {
                         continue;
                     }
                     const primary = String(cmd.name).trim().toLowerCase();
-                    if (commandNames.has(primary) && commands.get(primary) !== cmd) {
-                        console.warn(`⚠️ Duplicate command name "${primary}" in ${fullPath}; later sorted file takes precedence.`);
+                    if (commandNames.has(primary)) {
+                        console.warn(`⚠️ Duplicate command name "${primary}" in ${fullPath}; keeping the first loaded command.`);
+                        continue;
                     }
                     commands.set(primary, cmd);
                     commandNames.add(primary);
@@ -915,8 +916,9 @@ const loadCommands = (dir) => {
                             console.warn(`⚠️ Alias "${alias}" in ${fullPath} conflicts with a command name; keeping the command name.`);
                             continue;
                         }
-                        if (commands.has(alias) && commands.get(alias) !== cmd) {
-                            console.warn(`⚠️ Duplicate alias "${alias}" in ${fullPath}; later sorted file takes precedence.`);
+                        if (commands.has(alias)) {
+                            console.warn(`⚠️ Duplicate alias "${alias}" in ${fullPath}; keeping the first loaded alias or command name.`);
+                            continue;
                         }
                         commands.set(alias, cmd);
                     }
@@ -929,6 +931,16 @@ const loadCommands = (dir) => {
 };
 
 async function startGiftAxis() {
+    if (startInProgress) return;
+    startInProgress = true;
+    try {
+        await startGiftAxisInternal();
+    } finally {
+        startInProgress = false;
+    }
+}
+
+async function startGiftAxisInternal() {
     if (!fs.existsSync(SESSION_DIR)) {
         fs.mkdirSync(SESSION_DIR, { recursive: true });
         console.log(`[Bot ${BOT_INDEX}] Session directory created: ${SESSION_DIR}`);
@@ -1063,14 +1075,18 @@ async function startGiftAxis() {
     }
 
     sock.ev.on("messages.upsert", async (chatUpdate) => {
-        try {
-            const m = chatUpdate.messages?.[0];
-            if (!m?.message) return;
+        if (sock !== activeSock) return;
+        for (const m of chatUpdate.messages || []) {
+            try {
+                if (!m?.message || !m.key?.remoteJid || m.key.remoteJid === "status@broadcast") continue;
 
-            // Allow commands sent by the linked WhatsApp account as well as incoming messages.
-            const fromMe = !!m.key.fromMe;
-            const ownJid = sock.user?.id ? sock.user.id.split(":")[0] : "";
-            const senderIsOwner = fromMe || config.ownerNumber.includes(ownJid);
+                // Accept linked-account messages and incoming messages from the configured owner.
+                const fromMe = !!m.key.fromMe;
+                const ownJid = sock.user?.id ? sock.user.id.split(":")[0] : "";
+                const from = m.key.remoteJid;
+                const sender = fromMe ? (ownJid || m.key.participant || from) : (m.key.participant || from);
+                const ownerJids = new Set((Array.isArray(config.ownerNumber) ? config.ownerNumber : []).map(normalizeJid));
+                const senderIsOwner = fromMe || ownerJids.has(normalizeJid(sender));
 
             // Unwrap common WhatsApp message containers before reading text/captions.
             const content = m.message.ephemeralMessage?.message ||
@@ -1078,8 +1094,6 @@ async function startGiftAxis() {
                             m.message.viewOnceMessageV2?.message ||
                             m.message.documentWithCaptionMessage?.message ||
                             m.message;
-            const from = m.key.remoteJid;
-            const sender = fromMe ? ownJid : (m.key.participant || from);
             const type = Object.keys(content)[0];
             const body = (type === "conversation") ? content.conversation :
                          (type === "extendedTextMessage") ? content.extendedTextMessage?.text || "" :
@@ -1100,11 +1114,19 @@ async function startGiftAxis() {
             if (from.endsWith("@g.us")) {
                 try {
                     const gs = database.getGroupSettings(from);
-                    try {
-                        const gMeta = await sock.groupMetadata(from);
-                        const sp = gMeta.participants.find(p => p.id === sender);
-                        isGroupAdmin = !!(sp?.admin) || senderIsOwner;
-                    } catch (_) {}
+                    if (senderIsOwner) {
+                        isGroupAdmin = true;
+                    } else {
+                        try {
+                            const gMeta = await sock.groupMetadata(from);
+                            const sp = gMeta.participants.find(p =>
+                                normalizeJid(p.id) === normalizeJid(sender) ||
+                                normalizeJid(p.phoneNumber) === normalizeJid(sender) ||
+                                normalizeJid(p.lid) === normalizeJid(sender)
+                            );
+                            isGroupAdmin = !!sp?.admin;
+                        } catch (_) {}
+                    }
 
                     const temporaryMutes = global._antiFloodMutes || (global._antiFloodMutes = new Map());
                     const temporaryMuteKey = from + ":" + sender;
@@ -1376,10 +1398,14 @@ async function startGiftAxis() {
                 }
                 if (command.adminOnly || command.groupOnly) {
                     if (!from.endsWith("@g.us")) return reply(config.msg.group);
-                    if (command.adminOnly) {
+                    if (command.adminOnly && !senderIsOwner) {
                         try {
                             const groupMetadata = await sock.groupMetadata(from);
-                            const participant = groupMetadata.participants.find(p => p.id === sender);
+                            const participant = groupMetadata.participants.find(p =>
+                                normalizeJid(p.id) === normalizeJid(sender) ||
+                                normalizeJid(p.phoneNumber) === normalizeJid(sender) ||
+                                normalizeJid(p.lid) === normalizeJid(sender)
+                            );
                             if (!participant?.admin) return reply(config.msg.admin);
                         } catch (e) {
                             return reply("❌ Could not verify admin status.");
@@ -1393,8 +1419,9 @@ async function startGiftAxis() {
                     reply(config.msg.error + `\n\n_${e.message}_`);
                 }
             }
-        } catch (e) {
-            console.error(`[Bot ${BOT_INDEX}] Message handler error:`, e.message);
+            } catch (e) {
+                console.error(`[Bot ${BOT_INDEX}] Message handler error:`, e.message);
+            }
         }
     });
 }
@@ -1418,7 +1445,10 @@ server.listen(PORT, "0.0.0.0", async () => {
         }
     }
 
-    startGiftAxis();
+    startGiftAxis().catch(err => {
+        console.error(`[Bot ${BOT_INDEX}] Initial startup failed:`, err.message);
+        scheduleReconnect("initial startup failure");
+    });
 });
 
 process.on("uncaughtException", (err) => console.error(`[Bot ${BOT_INDEX}] Uncaught Exception:`, err.message));
