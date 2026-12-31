@@ -1,21 +1,38 @@
 const config = require("../../config");
 const axios = require("axios");
+
 module.exports = {
-    name: "pinterest", alias: ["pin","pindl"],
+    name: "pinterest",
+    alias: ["pin", "pindl"],
+    description: "Search Pinterest and optionally show a related Unsplash image",
     async execute(sock, m, args, reply) {
-        if (!args.length) return reply("Usage: .pinterest <search term>\nExample: .pinterest aesthetic wallpaper");
-        const query = args.join(" ");
+        if (!args.length) {
+            return reply("Usage: .pinterest <search term>\nExample: .pinterest aesthetic wallpaper");
+        }
+
+        const query = args.join(" ").trim();
+        const searchUrl = "https://www.pinterest.com/search/pins/?q=" + encodeURIComponent(query);
+        const unsplashKey = process.env.UNSPLASH_KEY;
+
         try {
-            reply(`🔍 Searching Pinterest for: *${query}*...`);
-            const res = await axios.get(`https://api.pinterest.com/v3/pidgets/boards_feed/?board_id=`, { timeout: 10000 }).catch(() => null);
-            const imgRes = await axios.get(`https://api.unsplash.com/search/photos?query=${encodeURIComponent(query)}&per_page=1&client_id=${process.env.UNSPLASH_KEY || ""}`, { timeout: 8000 }).catch(() => null);
-            const imgUrl = imgRes?.data?.results?.[0]?.urls?.regular;
-            if (!imgUrl) {
-                return reply(`🖼️ Pinterest Search: *${query}*\n\nVisit: https://pinterest.com/search/pins/?q=${encodeURIComponent(query)}` + config.footer);
+            if (unsplashKey) {
+                const imageResponse = await axios.get("https://api.unsplash.com/search/photos", {
+                    params: { query, per_page: 1 },
+                    headers: { Authorization: "Client-ID " + unsplashKey },
+                    timeout: 10000
+                });
+                const imageUrl = imageResponse.data?.results?.[0]?.urls?.regular;
+                if (imageUrl) {
+                    return sock.sendMessage(m.key.remoteJid, {
+                        image: { url: imageUrl },
+                        caption: `🖼️ Related visual from Unsplash for: ${query}\n📌 Pinterest search: ${searchUrl}` + config.footer
+                    }, { quoted: m });
+                }
             }
-            await sock.sendMessage(m.key.remoteJid, { image: { url: imgUrl }, caption: `📌 Pinterest: ${query}` + config.footer }, { quoted: m });
-        } catch(e) {
-            reply(`📌 Pinterest Search: *${query}*\n\n🔗 https://pinterest.com/search/pins/?q=${encodeURIComponent(query)}` + config.footer);
+            return reply(`📌 *Pinterest search: ${query}*\n\n${searchUrl}` + config.footer);
+        } catch (error) {
+            console.warn("[Pinterest] Optional Unsplash preview failed:", error.message);
+            return reply(`📌 *Pinterest search: ${query}*\n\n${searchUrl}` + config.footer);
         }
     }
 };
