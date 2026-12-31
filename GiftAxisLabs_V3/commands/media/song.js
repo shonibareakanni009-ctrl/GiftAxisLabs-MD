@@ -82,7 +82,7 @@ async function handleReply(sock, m, body) {
         }
         session.page++;
     } else {
-        const downloadMatch = input.match(/^(?:download\\s+)?(\\d+)$/);
+        const downloadMatch = input.match(/^(?:download\s+)?(\d+)$/);
         if (!downloadMatch) {
             await sock.sendMessage(m.key.remoteJid, { text: "Reply with a result number, or *next* to see more." }, { quoted: m });
             return true;
