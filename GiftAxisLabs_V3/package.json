@@ -22,7 +22,8 @@
   "scripts": {
     "start": "node index.js",
     "start:all": "node start-all.js",
-    "dev": "nodemon index.js"
+    "dev": "nodemon index.js",
+    "check:commands": "node scripts/validate-commands.js"
   },
   "engines": {
     "node": ">=18.0.0"
