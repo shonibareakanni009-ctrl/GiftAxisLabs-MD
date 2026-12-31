@@ -13,6 +13,7 @@ Make sure you have these ready:
 | Gemini API Key | [ai.google.dev](https://ai.google.dev) → Get API key (free) |
 | NewsData API Key (optional) | [newsdata.io](https://newsdata.io/) → API key for the `.news` command |
 | Piston server URL (optional) | Your self-hosted Piston base URL for the `.run` command |
+| TinyURL API token (optional) | TinyURL token with **Create TinyURL** permission for `.shorten` / `.shortlink` |
 | Telegram Bot Token | Telegram → [@BotFather](https://t.me/BotFather) → `/newbot` |
 | Ngrok Auth Token | [dashboard.ngrok.com](https://dashboard.ngrok.com/get-started/your-authtoken) (free) |
 | Your WhatsApp number | International format e.g. `2347012345678` |
@@ -69,6 +70,7 @@ In Railway dashboard → your project → **Variables** tab, add:
 ```
 GEMINI_KEY=your_gemini_api_key
 NEWS_DATA_API_KEY=your_newsdata_api_key  # Optional: enables .news
+TINYURL_API_TOKEN=your_tinyurl_token  # Optional: enables URL shortening
 PISTON_API_URL=http://127.0.0.1:2000  # Optional: self-hosted Piston
 TELEGRAM_BOT_TOKEN=your_telegram_token
 NGROK_AUTH_TOKEN=your_ngrok_token
