@@ -6,7 +6,11 @@ const config = require("../config");
 let client;
 
 function getClient() {
-    const apiKey = config.geminiKey || process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
+    const configuredKey = config.geminiKey;
+    const apiKey = (configuredKey && !/^YOUR_/i.test(configuredKey) ? configuredKey : null)
+        || process.env.GEMINI_API_KEY
+        || process.env.GOOGLE_API_KEY
+        || process.env.GEMINI_KEY;
     if (!apiKey || /^YOUR_/i.test(apiKey)) {
         throw new Error("Gemini API key is missing. Set geminiKey in config.js or GEMINI_API_KEY in your environment.");
     }
