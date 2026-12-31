@@ -13,7 +13,8 @@ function evaluate(guess, answer) {
   return res.join("");
 }
 module.exports = {
-  name: "wordle", alias: ["wg","wordgame"],
+  name: "wordle",
+    replyCommand: "wordle", alias: ["wg","wordgame"],
   description: "Play Wordle — guess the 5-letter word in 6 tries",
   category: "games",
   async execute(sock, m, args, reply) {
