@@ -1,6 +1,6 @@
 const config = require("../../config");
 module.exports = {
-  name: "encode", alias: ["decode","b64","urlencode"],
+  name: "encode", alias: ["decode","urlencode"],
   description: "Encode/decode Base64, URL, HTML entities, JWT",
   category: "dev",
   async execute(sock, m, args, reply) {
