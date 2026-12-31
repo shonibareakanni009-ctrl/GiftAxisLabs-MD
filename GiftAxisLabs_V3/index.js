@@ -54,6 +54,7 @@ try {
 }
 
 let sock = null;
+let reconnectTimer = null;
 let pairingInProgress = false;
 
 async function requestPairing(chatId, phoneNumber, source = "telegram") {
@@ -947,10 +948,12 @@ async function startGiftAxis() {
             return msg?.message || undefined;
         }
     });
+    const activeSock = sock;
 
-    store.bind(sock.ev);
+    store.bind(activeSock.ev);
 
-    sock.ev.on("connection.update", async (update) => {
+    activeSock.ev.on("connection.update", async (update) => {
+        if (sock !== activeSock) return;
         const { connection, lastDisconnect, qr } = update;
 
         if (qr) {
@@ -976,9 +979,18 @@ async function startGiftAxis() {
                     fs.mkdirSync(SESSION_DIR, { recursive: true });
                 } catch (_) {}
             }
-            setTimeout(() => startGiftAxis(), 5000);
+            if (!reconnectTimer) {
+                reconnectTimer = setTimeout(() => {
+                    reconnectTimer = null;
+                    startGiftAxis().catch(err => console.error(`[Bot ${BOT_INDEX}] Reconnect failed:`, err.message));
+                }, 5000);
+            }
 
         } else if (connection === "open") {
+            if (reconnectTimer) {
+                clearTimeout(reconnectTimer);
+                reconnectTimer = null;
+            }
             console.log(`✅ [Bot ${BOT_INDEX}] GIFT AXIS LABS IS ONLINE on port ${PORT}`);
             io.emit("status", "🟢 Online");
             io.emit("log", "Connected Successfully");
