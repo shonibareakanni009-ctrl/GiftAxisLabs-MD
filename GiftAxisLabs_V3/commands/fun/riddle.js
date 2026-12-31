@@ -18,7 +18,8 @@ const RIDDLES = [
   {q:"Forward I am heavy, backward I am not. What am I?",a:["ton","a ton"]},
 ];
 module.exports = {
-  name: "riddle", alias: ["puzzle","brainteaser"],
+  name: "riddle",
+    replyCommand: "riddle", alias: ["puzzle","brainteaser"],
   description: "Get a riddle and try to solve it",
   category: "fun",
   async execute(sock, m, args, reply) {
