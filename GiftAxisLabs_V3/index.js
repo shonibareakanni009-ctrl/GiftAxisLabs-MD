@@ -1398,6 +1398,9 @@ async function startGiftAxisInternal() {
                 }
             }
 
+            const songCommand = commands.get("song");
+            if (songCommand?.handleReply && await songCommand.handleReply(sock, m, body)) return;
+
             if (!body || !body.startsWith(config.prefix)) return;
 
             database.trackCommand(sender);
