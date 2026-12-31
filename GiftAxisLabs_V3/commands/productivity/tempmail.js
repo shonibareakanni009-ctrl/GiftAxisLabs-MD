@@ -120,7 +120,7 @@ module.exports = {
                 const email = response.data || {};
                 const body = cleanEmailText(email.text || (Array.isArray(email.html) ? email.html.join(" ") : email.html) || "Empty email");
                 const excerpt = body.slice(0, 1800) || "Empty email";
-                await axios.patch(API + "/messages/" + messageId, {}, {
+                await axios.patch(API + "/messages/" + messageId, { seen: true }, {
                     headers: { ...authHeaders(mailbox), "Content-Type": "application/merge-patch+json" },
                     timeout: REQUEST_TIMEOUT
                 }).catch(() => null);
