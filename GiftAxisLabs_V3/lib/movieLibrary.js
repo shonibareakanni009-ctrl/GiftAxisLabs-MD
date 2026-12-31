@@ -9,7 +9,8 @@ const ngrok = require("./ngrokManager");
 
 const STORE = path.join(__dirname, "../data/movies");
 const INDEX = path.join(STORE, "index.json");
-const MAX_BYTES = Math.max(1, Number(process.env.MOVIE_MAX_BYTES || 2147483648));
+const configuredMax = Number(process.env.MOVIE_MAX_BYTES || 2147483648);
+const MAX_BYTES = Number.isFinite(configuredMax) && configuredMax > 0 ? configuredMax : 2147483648;
 const VIDEO_EXTS = new Set([".mp4", ".m4v", ".webm"]);
 const LICENSES = [
   /^https?:\/\/creativecommons\.org\/publicdomain\/(?:mark|zero)\/1\.0\/?$/i,
@@ -124,7 +125,7 @@ async function downloadArchiveMovie(item) {
       await fs.move(tempPath, finalPath, { overwrite: true });
       const record = {
         provider: "Internet Archive", identifier: item.identifier, title: item.title,
-        year: item.year || "", licenseUrl: info.license, filePath: finalPath,
+        year: item.year || "", creator: item.creator || "", licenseUrl: info.license, filePath: finalPath,
         fileName: filename, size: stat.size,
         token: crypto.randomBytes(24).toString("hex"), downloadedAt: new Date().toISOString()
       };
