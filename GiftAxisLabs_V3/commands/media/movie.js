@@ -23,6 +23,8 @@ module.exports = {
   name: "movie",
     replyEnabled: true,
     replyOwnerOnly: true,
+    replyEnabled: true,
+    replyOwnerOnly: true,
     replyCommand: "movie",
   alias: ["movies", "film"],
   async execute(sock, m, args, reply) {
