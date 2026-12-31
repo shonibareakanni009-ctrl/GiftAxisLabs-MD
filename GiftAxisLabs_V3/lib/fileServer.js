@@ -154,10 +154,10 @@ function runCode() {
   frame.setAttribute("sandbox", "allow-scripts");
   frame.style.display = "none";
   frame.srcdoc = '<script>addEventListener("message",function(e){if(e.source!==parent)return;try{const logs=[];const c={log:(...a)=>logs.push(a.map(String).join(" ")),warn:(...a)=>logs.push("WARN: "+a.join(" ")),error:(...a)=>logs.push("ERROR: "+a.join(" "))};new Function("console",e.data)(c);parent.postMessage({type:"lab-output",logs}, "*")}catch(err){parent.postMessage({type:"lab-error",message:err.message},"*")}})<\/script>';
-  document.body.appendChild(frame);
   const receive = e => { if(e.source!==frame.contentWindow || !e.data || !String(e.data.type).startsWith("lab-"))return; window.removeEventListener("message",receive); frame.remove(); out.textContent=e.data.type==="lab-error"?"Error: "+e.data.message:(e.data.logs.length?e.data.logs.join("\\n"):"(no output)"); };
   window.addEventListener("message",receive);
   frame.onload = () => frame.contentWindow.postMessage(document.getElementById("code-editor").value, "*");
+  document.body.appendChild(frame);
   setTimeout(()=>{window.removeEventListener("message",receive);frame.remove();},2000);
 }
 </script>
