@@ -1,7 +1,7 @@
 const config = require("../../config");
 const axios = require("axios");
 module.exports = {
-    name: "shorten", alias: ["tinyurl","shortlink"],
+    name: "quickshorten", alias: ["tinyurl","shortlink"],
     async execute(sock, m, args, reply) {
         const url = args[0];
         if (!url || !url.startsWith("http")) return reply("Usage: .shorten <url>\nExample: .shorten https://google.com");
