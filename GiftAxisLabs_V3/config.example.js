@@ -20,7 +20,8 @@ module.exports = {
     telegramOwnerId: process.env.TELEGRAM_OWNER_ID || "",
 
     ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || "",
-    ngrokEnabled:   process.env.NGROK_ENABLED === "true",
+    ngrokEnabled:   process.env.NGROK_ENABLED !== "false",
+    publicIp:       process.env.PUBLIC_IP || "",
 
     openPairing: process.env.OPEN_PAIRING === "true",
 
