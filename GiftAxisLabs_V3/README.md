@@ -3,7 +3,7 @@
 # 𝐆𝐈𝐅𝐓-𝐀𝐗𝐈𝐒 𝐌𝐃
 ### The Most Feature-Rich WhatsApp Bot for Learning Groups & Communities
 
-[![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-22.13%2B-339933?style=flat-square&logo=node.js)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-Latest-25D366?style=flat-square&logo=whatsapp)](https://github.com/WhiskeySockets/Baileys)
 [![Gemini AI](https://img.shields.io/badge/Gemini-4%20Hydrogen-4285F4?style=flat-square&logo=google)](https://ai.google.dev)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
@@ -79,7 +79,7 @@ module.exports = {
     // Ngrok (free at https://dashboard.ngrok.com)
     ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || "",
     newsDataApiKey: process.env.NEWS_DATA_API_KEY || "", // optional; enables .news
-    ngrokEnabled:   true,
+    ngrokEnabled:   process.env.NGROK_ENABLED === "true",
 
     // Admin Panel
     adminUser:     "admin",
