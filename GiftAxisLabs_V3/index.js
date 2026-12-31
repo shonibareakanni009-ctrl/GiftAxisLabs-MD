@@ -1010,6 +1010,12 @@ async function startGiftAxis() {
     startInProgress = true;
     try {
         await startGiftAxisInternal();
+    } catch (error) {
+        const failedSocket = sock;
+        sock = null;
+        try { failedSocket?.destroy?.(); } catch (_) {}
+        releaseAuthState();
+        throw error;
     } finally {
         startInProgress = false;
     }
@@ -1081,13 +1087,14 @@ async function startGiftAxisInternal() {
                                reason === DisconnectReason.restartRequired ? "Restart Required" :
                                reason === DisconnectReason.timedOut ? "Timed Out" :
                                `Disconnected (${reason})`;
-            console.log(`[Bot ${BOT_INDEX}] ${reasonName}. Reconnecting in 5s...`);
-            io.emit("log", `${reasonName}. Reconnecting...`);
+            console.log(`[Bot ${BOT_INDEX}] ${reasonName}. Checking the Baileys reconnect policy...`);
+            io.emit("log", `${reasonName}. Baileys will retry when this disconnect is recoverable.`);
             io.emit("status", "🔴 Offline");
 
             if (reason === DisconnectReason.loggedOut) {
-                clearSessionArtifacts();
                 if (sock === activeSock) sock = null;
+                try { activeSock.destroy?.(); } catch (_) {}
+                clearSessionArtifacts();
                 scheduleReconnect(reasonName);
             } else if (
                 reason === DisconnectReason.connectionReplaced ||
@@ -1095,18 +1102,13 @@ async function startGiftAxisInternal() {
                 reason === DisconnectReason.forbidden
             ) {
                 if (sock === activeSock) sock = null;
+                try { activeSock.destroy?.(); } catch (_) {}
                 releaseAuthState();
                 io.emit("status", "⚠️ WhatsApp connection needs attention");
-                console.error(`[Bot ${BOT_INDEX}] Not reconnecting automatically after ${reasonName}.`);
-            } else {
-                // Baileys v7 can reconnect the same socket for transient drops and restartRequired.
-                activeSock.connect().catch((error) => {
-                    if (sock !== activeSock) return;
-                    console.error(`[Bot ${BOT_INDEX}] Same-socket reconnect failed:`, error.message);
-                    sock = null;
-                    scheduleReconnect(reasonName);
-                });
+                console.error(`[Bot ${BOT_INDEX}] Baileys will not retry automatically after ${reasonName}.`);
             }
+            // For transient disconnects and restartRequired, Baileys v7's default reconnect
+            // policy already reopens this socket. Do not call connect() a second time here.
 
         } else if (connection === "open") {
             if (reconnectTimer) {
@@ -1563,6 +1565,8 @@ async function startGiftAxisInternal() {
         if (sock !== activeSock) return;
         console.error(`[Bot ${BOT_INDEX}] Baileys connection failed:`, error.message);
         sock = null;
+        try { activeSock.destroy?.(); } catch (_) {}
+        releaseAuthState();
         scheduleReconnect("connection startup failure");
     });
 }
