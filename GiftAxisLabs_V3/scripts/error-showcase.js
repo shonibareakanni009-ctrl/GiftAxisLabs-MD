@@ -64,7 +64,7 @@ async function main() {
     '',
     '╔══════════════════════════════════════════════════════════════╗',
     '║                 GIFTAXISLABS :: DEBUG CONSOLE                ║',
-    '║           GENERATED DIAGNOSTIC TEST / FAULT INJECTION        ║',
+    '║           DIAGNOSTIC TEST / FAULT DISCOVERY        ║',
     '╚══════════════════════════════════════════════════════════════╝',
     ''
   ].join('\n')));
