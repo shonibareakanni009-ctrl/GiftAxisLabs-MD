@@ -50,7 +50,8 @@ for (const file of files) {
             for (const key of keys) {
                 if (!key) continue;
                 if (registry.has(key) && registry.get(key) !== rel) {
-                    console.warn("[DUPLICATE KEY] " + key + " is declared in " + registry.get(key) + " and " + rel);
+                    failures++;
+                    console.error("[DUPLICATE KEY] " + key + " is declared in " + registry.get(key) + " and " + rel);
                 } else {
                     registry.set(key, rel);
                 }
