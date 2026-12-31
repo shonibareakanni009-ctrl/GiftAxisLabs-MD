@@ -1,7 +1,7 @@
 const config = require("../../config");
 const axios = require("axios");
 module.exports = {
-    name: "currency", alias: ["convert","exchange"],
+    name: "currency", alias: ["exchange"],
     async execute(sock, m, args, reply) {
         if (args.length < 3) return reply("Usage: .currency <amount> <from> <to>\nExample: .currency 100 USD NGN");
         const [amount, from, to] = args;
