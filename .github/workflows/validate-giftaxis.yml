@@ -1,0 +1,22 @@
+name: Validate GiftAxis Bot
+on:
+  push:
+    paths:
+      - "GiftAxisLabs_V3/**"
+  pull_request:
+    paths:
+      - "GiftAxisLabs_V3/**"
+jobs:
+  command-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install dependencies
+        working-directory: GiftAxisLabs_V3
+        run: npm install --ignore-scripts
+      - name: Validate command syntax and exports
+        working-directory: GiftAxisLabs_V3
+        run: npm run check:commands
