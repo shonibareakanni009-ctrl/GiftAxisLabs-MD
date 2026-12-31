@@ -180,6 +180,7 @@ function logAIAction(groupId, userId, message, verdict, action) {
 }
 
 function openAttendance(groupId, openedBy) {
+    if (!ldb.learningGroups[groupId]) return null;
     if (!ldb.attendance[groupId]) ldb.attendance[groupId] = { sessions: [] };
     const session = {
         id:       Date.now().toString(),
@@ -258,12 +259,14 @@ function recordAnswer(groupId, userId, userName, questionIndex, isCorrect, point
     const quiz = ldb.quizzes[groupId]?.active;
     if (!quiz) return;
     if (!quiz.answered[questionIndex]) quiz.answered[questionIndex] = {};
+    if (Object.prototype.hasOwnProperty.call(quiz.answered[questionIndex], userId)) return false;
     quiz.answered[questionIndex][userId] = isCorrect;
     if (isCorrect) {
         quiz.scores[userId] = (quiz.scores[userId] || 0) + points;
         addXP(groupId, userId, points);
     }
     saveLDB();
+    return true;
 }
 
 function advanceQuiz(groupId) {
@@ -307,9 +310,14 @@ function submitAssignment(groupId, assignmentId, userId, userName, content) {
 function gradeAssignment(groupId, assignmentId, userId, grade, feedback) {
     const a = (ldb.assignments[groupId]?.list || []).find(x => x.id === assignmentId);
     if (!a || !a.submissions[userId]) return false;
-    a.submissions[userId].grade    = grade;
+    const numericGrade = Number(grade);
+    if (!Number.isFinite(numericGrade) || numericGrade < 0 || numericGrade > 100) return false;
+    a.submissions[userId].grade    = numericGrade;
     a.submissions[userId].feedback = feedback;
-    if (grade >= 70) addXP(groupId, userId, Math.floor(grade / 10));
+    if (numericGrade >= 70 && !a.submissions[userId].xpAwarded) {
+        addXP(groupId, userId, Math.floor(numericGrade / 10));
+        a.submissions[userId].xpAwarded = true;
+    }
     saveLDB();
     return true;
 }
@@ -391,7 +399,7 @@ function getGroupStats(groupId) {
     const topStudents          = getLeaderboard(groupId, 3);
     const ghostMembers         = Object.entries(students)
         .filter(([, s]) => {
-            const rate = getStudentAttendanceRate(groupId, s.id || "");
+            const rate = getStudentAttendanceRate(groupId, Object.entries(students).find(([, student]) => student === s)?.[0] || "");
             return sessions.length >= 3 && rate < 20;
         });
 
