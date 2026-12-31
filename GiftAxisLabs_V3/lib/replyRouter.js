@@ -11,12 +11,12 @@ function prunePrompts() {
 }
 function registerOutgoing(chatId, sent, context = commandContext.getStore()) {
     const id = sent?.key?.id;
-    if (!id || !context?.commandName) return sent;
+    if (!id || !context?.commandName || !context.replyEnabled) return sent;
     prunePrompts();
     prompts.set(promptKey(chatId, id), {
         commandName: context.commandName,
         replyCommand: context.replyCommand || context.commandName,
-        owner: context.sender ? String(context.sender) : null,
+        owner: context.replyOwnerOnly || !String(chatId).endsWith("@g.us") ? String(context.sender || "") : null,
         expiresAt: Date.now() + PROMPT_TTL
     });
     return sent;
@@ -73,7 +73,7 @@ async function dispatchReply(commands, sock, message, body, reply) {
             if (typeof command.execute !== "function") return false;
             await command.execute(sock, message, args, reply);
             return true;
-        }, prompt.replyCommand);
+        }, prompt.replyCommand, true, !!prompt.owner);
     } catch (error) {
         console.error("[ReplyRouter] Reply dispatch failed:", error.message);
         return false;
