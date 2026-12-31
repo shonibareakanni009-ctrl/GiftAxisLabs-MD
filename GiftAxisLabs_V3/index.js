@@ -59,7 +59,7 @@ let reminderInterval = null;
 let startInProgress = false;
 let pairingInProgress = false;
 
-const normalizeJid = (value) => String(value || "").replace(/:\\d+(?=@)/, "").toLowerCase();
+const normalizeJid = (value) => String(value || "").replace(/:\d+(?=@)/, "").toLowerCase();
 
 function scheduleReconnect(reason = "connection lost") {
     if (reconnectTimer) return;
@@ -1077,7 +1077,8 @@ async function startGiftAxisInternal() {
     sock.ev.on("messages.upsert", async (chatUpdate) => {
         if (sock !== activeSock) return;
         for (const m of chatUpdate.messages || []) {
-            try {
+            await (async () => {
+                try {
                 if (!m?.message || !m.key?.remoteJid || m.key.remoteJid === "status@broadcast") continue;
 
                 // Accept linked-account messages and incoming messages from the configured owner.
@@ -1419,9 +1420,10 @@ async function startGiftAxisInternal() {
                     reply(config.msg.error + `\n\n_${e.message}_`);
                 }
             }
-            } catch (e) {
-                console.error(`[Bot ${BOT_INDEX}] Message handler error:`, e.message);
-            }
+                } catch (e) {
+                    console.error(`[Bot ${BOT_INDEX}] Message handler error:`, e.message);
+                }
+            })();
         }
     });
 }
