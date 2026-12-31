@@ -114,7 +114,7 @@ module.exports = [
 
     {
         name:        "classinfo",
-        aliases:     ["groupinfo", "learninginfo"],
+        aliases:     ["learninginfo"],
         description: "View learning group info and stats",
         category:    "learning",
         groupOnly:   true,
@@ -175,8 +175,8 @@ module.exports = [
     },
 
     {
-        name:        "leaderboard",
-        aliases:     ["lb", "topstudents", "ranks"],
+        name:        "classleaderboard",
+        aliases:     ["classlb", "topstudents", "ranks"],
         description: "Show class XP leaderboard",
         category:    "learning",
         groupOnly:   true,
