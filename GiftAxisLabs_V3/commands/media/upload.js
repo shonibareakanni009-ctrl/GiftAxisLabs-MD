@@ -9,7 +9,17 @@ module.exports = {
         if (!imgMsg) return reply("❌ Reply to a *media message* (image/video/audio) with .upload");
         try {
             reply("⏳ Uploading to catbox.moe...");
-            const buffer = await sock.downloadMediaMessage(m);
+            const mediaMessage = m.message?.[Object.keys(m.message || {}).find(k => ["imageMessage", "videoMessage", "audioMessage"].includes(k))]
+                ? m
+                : {
+                    key: {
+                        remoteJid: m.key.remoteJid,
+                        id: m.message?.extendedTextMessage?.contextInfo?.stanzaId,
+                        participant: m.message?.extendedTextMessage?.contextInfo?.participant
+                    },
+                    message: quoted ? { [Object.keys(quoted).find(k => ["imageMessage", "videoMessage", "audioMessage"].includes(k))]: imgMsg } : {}
+                };
+            const buffer = await sock.downloadMediaMessage(mediaMessage);
             const form = new FormData();
             form.append("reqtype", "fileupload");
             form.append("fileToUpload", buffer, { filename: "media.bin" });
