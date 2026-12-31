@@ -2,7 +2,7 @@ const config = require("../../config");
 const axios = require("axios");
 const LANGS = { en:"English", fr:"French", es:"Spanish", de:"German", ar:"Arabic", yo:"Yoruba", ha:"Hausa", ig:"Igbo", pt:"Portuguese", zh:"Chinese", ja:"Japanese", ru:"Russian", it:"Italian", ko:"Korean", sw:"Swahili" };
 module.exports = {
-    name: "translate", alias: ["tr","trans"],
+    name: "quicktranslate", alias: ["tr","trans"],
     async execute(sock, m, args, reply) {
         if (args.length < 2) return reply("Usage: .translate <lang> <text>\nExample: .translate fr Hello how are you\n\nCodes: en fr es de ar yo ha ig pt zh ja");
         const [lang, ...textParts] = args;
