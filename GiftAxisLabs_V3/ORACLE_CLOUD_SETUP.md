@@ -44,7 +44,7 @@ ssh -i your-key.pem ubuntu@YOUR_VPS_IP
 
 ## Step 5: Install Node.js on the VPS
 ```bash
-curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
 sudo apt-get install -y nodejs
 node --version   # Should show v20.x.x
 ```
