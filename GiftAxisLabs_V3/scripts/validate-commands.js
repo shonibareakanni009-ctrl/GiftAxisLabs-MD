@@ -35,7 +35,7 @@ for (const file of files) {
         const exported = require(file);
         const commands = Array.isArray(exported) ? exported : [exported];
         for (const command of commands) {
-            if (!command || !command.name) continue; // helper exports are allowed
+            if (!command || typeof command === "function" || !command.name) continue; // helper exports are allowed
             if (typeof command.execute !== "function") {
                 failures++;
                 console.error("[INVALID COMMAND] " + rel + ": " + command.name + " has no execute() function");
