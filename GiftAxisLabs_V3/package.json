@@ -23,7 +23,7 @@
   "scripts": {
     "start": "node index.js",
     "start:all": "node start-all.js",
-    "dev": "nodemon index.js",
+    "dev": "node --watch index.js",
     "check:commands": "node scripts/validate-commands.js"
   },
   "engines": {
