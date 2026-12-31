@@ -1,3 +1,5 @@
+require("dotenv").config({ path: require("path").join(__dirname, ".env") });
+
 const ownerNumber = process.env.OWNER_NUMBER
     ? [process.env.OWNER_NUMBER.replace(/[^0-9]/g, "") + "@s.whatsapp.net"]
     : [];
