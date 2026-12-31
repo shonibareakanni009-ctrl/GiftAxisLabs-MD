@@ -2,6 +2,8 @@ const config = require("../../config");
 
 module.exports = {
     name: "pair",
+    ownerOnly: true,
+    description: "Owner-only WhatsApp pairing utility.",
     alias: ["paircode"],
     desc: "Requests a pairing code for a secondary phone number.",
     async execute(sock, m, args, reply) {
