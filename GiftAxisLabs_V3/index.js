@@ -1043,7 +1043,12 @@ async function startGiftAxis() {
     sock.ev.on("messages.upsert", async (chatUpdate) => {
         try {
             const m = chatUpdate.messages?.[0];
-            if (!m?.message || m.key.fromMe) return;
+            if (!m?.message) return;
+
+            // Allow commands sent by the linked WhatsApp account as well as incoming messages.
+            const fromMe = !!m.key.fromMe;
+            const ownJid = sock.user?.id ? sock.user.id.split(":")[0] : "";
+            const senderIsOwner = fromMe || config.ownerNumber.includes(ownJid);
 
             // Unwrap common WhatsApp message containers before reading text/captions.
             const content = m.message.ephemeralMessage?.message ||
@@ -1052,7 +1057,7 @@ async function startGiftAxis() {
                             m.message.documentWithCaptionMessage?.message ||
                             m.message;
             const from = m.key.remoteJid;
-            const sender = m.key.participant || from;
+            const sender = fromMe ? ownJid : (m.key.participant || from);
             const type = Object.keys(content)[0];
             const body = (type === "conversation") ? content.conversation :
                          (type === "extendedTextMessage") ? content.extendedTextMessage?.text || "" :
@@ -1066,7 +1071,7 @@ async function startGiftAxis() {
 
             database.trackUser(sender, m.pushName || "Unknown");
 
-            if (database.db.botSleeping && !config.ownerNumber.includes(sender)) return;
+            if (database.db.botSleeping && !senderIsOwner) return;
             if (config.autoRead) await sock.readMessages([m.key]);
 
             let isGroupAdmin = false;
@@ -1076,7 +1081,7 @@ async function startGiftAxis() {
                     try {
                         const gMeta = await sock.groupMetadata(from);
                         const sp = gMeta.participants.find(p => p.id === sender);
-                        isGroupAdmin = !!(sp?.admin) || config.ownerNumber.includes(sender);
+                        isGroupAdmin = !!(sp?.admin) || senderIsOwner;
                     } catch (_) {}
 
                     const temporaryMutes = global._antiFloodMutes || (global._antiFloodMutes = new Map());
@@ -1344,7 +1349,7 @@ async function startGiftAxis() {
             console.log(`[Bot ${BOT_INDEX}] Received command "${cmdName}" in ${from.endsWith("@g.us") ? "group" : "private chat"}; registered=${!!command}`);
 
             if (command) {
-                if (command.ownerOnly && !config.ownerNumber.includes(sender)) {
+                if (command.ownerOnly && !senderIsOwner) {
                     return reply(config.msg.owner);
                 }
                 if (command.adminOnly || command.groupOnly) {
