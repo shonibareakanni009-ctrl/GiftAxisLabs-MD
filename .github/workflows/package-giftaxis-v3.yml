@@ -42,7 +42,7 @@ jobs:
                './auth_info*/**' \
                './data/**' \
                './public/generated/**' \
-               './logs/**' '*.log' '*.zip' '**/*.zip'
+               './logs/**' '*.log' '*.zip' '**/*.zip' '*.zip' '**/*.zip'
 
       - name: Create ZIP with node_modules
         shell: bash
@@ -55,7 +55,7 @@ jobs:
                './auth_info*/**' \
                './data/**' \
                './public/generated/**' \
-               './logs/**' '*.log'
+               './logs/**' '*.log' '*.zip' '**/*.zip'
 
       - name: Upload ZIP without node_modules
         uses: actions/upload-artifact@v4
