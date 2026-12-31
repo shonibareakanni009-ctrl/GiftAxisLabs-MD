@@ -3,6 +3,27 @@
 let ngrok;
 let _publicUrl  = null;
 let _isRunning  = false;
+let _publicIp = null;
+
+async function detectPublicIp() {
+    if (_publicIp) return _publicIp;
+    const axios = require("axios");
+    const endpoints = ["https://api.ipify.org?format=json", "https://ipwho.is/"];
+    for (const endpoint of endpoints) {
+        try {
+            const response = await axios.get(endpoint, { timeout: 7000 });
+            const candidate = response.data?.ip || response.data?.ip_address;
+            if (candidate && /^(?:\\d{1,3}\\.){3}\\d{1,3}$/.test(candidate)) {
+                _publicIp = candidate;
+                console.log(`🌐 [Network] Detected public IP: ${_publicIp}`);
+                return _publicIp;
+            }
+        } catch (error) {
+            console.warn(`⚠️ [Network] Public IP lookup failed: ${error.message}`);
+        }
+    }
+    return null;
+}
 
 function loadNgrok() {
     if (ngrok) return true;
@@ -60,6 +81,8 @@ async function startTunnel(port, authToken) {
 }
 
 
+function getPublicIp() { return _publicIp; }
+
 function getUrl() {
     return _publicUrl;
 }
@@ -91,4 +114,4 @@ function getStatus() {
     return `🟢 Ngrok: Active\n🌍 URL: ${_publicUrl}\n📊 Dashboard: ${_publicUrl}\n🔗 Pair: ${_publicUrl}/pair`;
 }
 
-module.exports = { startTunnel, stopTunnel, getUrl, isRunning, getStatus };
+module.exports = { startTunnel, stopTunnel, getUrl, getPublicIp, detectPublicIp, isRunning, getStatus };
