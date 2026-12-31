@@ -60,6 +60,10 @@ nano config.js   # Fill in your tokens
 node index.js
 ```
 
+### Optional news search
+
+Set `NEWS_DATA_API_KEY` in `.env` to enable `.news`. Get a key from [NewsData.io](https://newsdata.io/). The command uses the current NewsData API v2 endpoint.
+
 ### Configuration (`config.js`)
 
 ```javascript
@@ -69,11 +73,12 @@ module.exports = {
     ownerNumber:   ["2347084362145@s.whatsapp.net"],  // Your WhatsApp number
 
     // API Keys (required)
-    geminiKey:     "YOUR_GEMINI_API_KEY",    // https://ai.google.dev
+    geminiKey:     process.env.GEMINI_KEY || "YOUR_GEMINI_API_KEY", // https://ai.google.dev
     telegramBotToken: "YOUR_TELEGRAM_TOKEN", // @BotFather on Telegram
 
     // Ngrok (free at https://dashboard.ngrok.com)
-    ngrokAuthToken: "YOUR_NGROK_TOKEN",
+    ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || "",
+    newsDataApiKey: process.env.NEWS_DATA_API_KEY || "", // optional; enables .news
     ngrokEnabled:   true,
 
     // Admin Panel
@@ -298,14 +303,14 @@ Each bot gets its own:
 
 **`Bad MAC` error / can't connect:**
 ```bash
-rm -rf session1/   # Delete the session folder
+rm -rf session1/ session1.db*  # Removes the WhatsApp login; you must pair again
 node index.js      # Re-pair from scratch
 ```
 
 **Ngrok not starting:**
 ```bash
-npm install ngrok  # Install ngrok package
-# Add your authtoken to config.js → ngrokAuthToken
+npm install          # Installs the supported @ngrok/ngrok SDK
+# Add NGROK_AUTH_TOKEN to .env and set NGROK_ENABLED=true
 ```
 
 **`Module not found` errors:**
@@ -327,7 +332,7 @@ npm install        # Install all dependencies
 | `@google/genai` | Official Google Gen AI SDK (Interactions API) |
 | `express` + `socket.io` | Web dashboard + real-time |
 | `node-telegram-bot-api` | Telegram pairing bot |
-| `ngrok` | Public tunnel for local server |
+| `@ngrok/ngrok` | Official in-process tunnel SDK for the local server |
 | `fs-extra` | Enhanced file system |
 | `axios` | HTTP requests |
 | `qrcode` | QR code generation |
