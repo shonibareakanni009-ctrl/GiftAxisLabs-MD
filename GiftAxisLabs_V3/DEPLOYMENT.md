@@ -373,7 +373,7 @@ services:
     environment:
       - GEMINI_KEY=${GEMINI_KEY}
       - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
-      - NGROK_AUTH_TOKEN=${NGROK_AUTH_TOKEN}
+      - NGROK_AUTH_TOKEN=${NGROK_AUTH_TOKEN}\n      - NGROK_AUTHTOKEN=${NGROK_AUTHTOKEN}
       - ADMIN_PASSWORD=${ADMIN_PASSWORD}
     restart: unless-stopped
 ```
