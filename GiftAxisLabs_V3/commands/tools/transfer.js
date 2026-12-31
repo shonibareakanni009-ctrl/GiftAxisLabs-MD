@@ -10,10 +10,11 @@ module.exports = {
         let db = await fs.readJson(dbPath).catch(() => ({}));
         const userId = m.key.participant || m.key.remoteJid;
         const amount = parseInt(args[1]) || parseInt(args[0]);
-        if (!amount || amount <= 0) return reply("❌ Invalid amount.");
+        if (!Number.isSafeInteger(amount) || amount <= 0) return reply("❌ Enter a valid positive whole-number amount.");
         if (!db[userId] || db[userId].balance < amount) return reply("❌ Insufficient balance.");
         const mentioned = m.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
         if (!mentioned) return reply("❌ Please mention a user to transfer to.");
+        if (mentioned === userId) return reply("❌ You cannot transfer money to yourself.");
         if (!db[mentioned]) db[mentioned] = { balance: 0 };
         db[userId].balance -= amount;
         db[mentioned].balance += amount;
