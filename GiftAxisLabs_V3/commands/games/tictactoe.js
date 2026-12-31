@@ -22,6 +22,7 @@ function checkWin(b, p) {
 module.exports = [
   {
     name: "tictactoe", alias: ["ttt","xo"],
+    replyEnabled: true,
     replyCommand: "move",
     description: "Challenge someone to Tic Tac Toe",
     category: "games", groupOnly: true,
