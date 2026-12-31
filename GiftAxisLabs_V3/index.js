@@ -1082,7 +1082,7 @@ async function startGiftAxisInternal() {
 
                 // Accept linked-account messages and incoming messages from the configured owner.
                 const fromMe = !!m.key.fromMe;
-                const ownJid = sock.user?.id ? sock.user.id.split(":")[0] : "";
+                const ownJid = normalizeJid(sock.user?.id);
                 const from = m.key.remoteJid;
                 const sender = fromMe ? (ownJid || m.key.participant || from) : (m.key.participant || from);
                 const ownerJids = new Set((Array.isArray(config.ownerNumber) ? config.ownerNumber : []).map(normalizeJid));
