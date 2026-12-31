@@ -3,9 +3,9 @@
 # 𝐆𝐈𝐅𝐓-𝐀𝐗𝐈𝐒 𝐌𝐃
 ### The Most Feature-Rich WhatsApp Bot for Learning Groups & Communities
 
-[![Node.js](https://img.shields.io/badge/Node.js-18%2B-339933?style=flat-square&logo=node.js)](https://nodejs.org)
+[![Node.js](https://img.shields.io/badge/Node.js-22%2B-339933?style=flat-square&logo=node.js)](https://nodejs.org)
 [![Baileys](https://img.shields.io/badge/Baileys-Latest-25D366?style=flat-square&logo=whatsapp)](https://github.com/WhiskeySockets/Baileys)
-[![Gemini AI](https://img.shields.io/badge/Gemini-2.0%20Flash-4285F4?style=flat-square&logo=google)](https://ai.google.dev)
+[![Gemini AI](https://img.shields.io/badge/Gemini-4%20Hydrogen-4285F4?style=flat-square&logo=google)](https://ai.google.dev)
 [![License](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
 
 **124+ commands** · **AI-powered learning** · **Live web dashboard** · **Multi-bot support** · **Ngrok tunneling**
@@ -37,7 +37,7 @@ GiftAxis MD is not just another WhatsApp bot. It's a **complete learning managem
 ## 🚀 Quick Start
 
 ### Prerequisites
-- Node.js 18 or higher
+- Node.js 22 or higher
 - A Telegram bot token (for pairing)
 - A Google Gemini API key (free at [ai.google.dev](https://ai.google.dev))
 - An ngrok account (free at [ngrok.com](https://ngrok.com))
@@ -324,7 +324,7 @@ npm install        # Install all dependencies
 | Package | Purpose |
 |---|---|
 | `@whiskeysockets/baileys` | WhatsApp Web API |
-| `@google/generative-ai` | Gemini AI |
+| `@google/genai` | Official Google Gen AI SDK (Interactions API) |
 | `express` + `socket.io` | Web dashboard + real-time |
 | `node-telegram-bot-api` | Telegram pairing bot |
 | `ngrok` | Public tunnel for local server |
