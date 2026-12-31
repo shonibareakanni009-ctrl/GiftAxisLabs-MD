@@ -36,6 +36,7 @@ module.exports = [
 
     {
         name:        "quiz",
+        replyEnabled: true,
         replyCommand: "quiz",
         adminOnly:   true,
         aliases:     ["startquiz", "genquiz"],
