@@ -1140,7 +1140,7 @@ async function startGiftAxisInternal() {
                 const isPhoneJid = String(phoneJid).endsWith("@s.whatsapp.net");
                 const number = String(phoneJid).split("@")[0];
                 // Never treat a LID as an over-length phone number; LIDs are not phone numbers.
-                const looksLikeBot = isPhoneJid && (/^\\d{16,}$/.test(number) || /bot/i.test(number));
+                const looksLikeBot = isPhoneJid && (/^\d{16,}$/.test(number) || /bot/i.test(number));
                 if (participantJid && looksLikeBot) {
                     try {
                         await sock.groupParticipantsUpdate(groupId, [participantJid], "remove");
