@@ -23,7 +23,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '22'
+          node-version: '22.13.0'
 
       - name: Install dependencies for bundled archive
         working-directory: GiftAxisLabs_V3
@@ -39,6 +39,7 @@ jobs:
                './.git/*' \
                './.env' './.env.*' \
                './session*/**' \
+               './session*.db*' \
                './auth_info*/**' \
                './data/**' \
                './public/generated/**' \
