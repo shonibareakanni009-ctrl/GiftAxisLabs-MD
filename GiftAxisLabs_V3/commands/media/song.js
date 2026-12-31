@@ -101,4 +101,6 @@ async function handleReply(sock, m, body) {
     return true;
 }
 
-module.exports = { name: "song", alias: ["music", "yt"], execute, handleReply };
+module.exports = { name: "song",
+    replyEnabled: true,
+    replyOwnerOnly: true, alias: ["music", "yt"], execute, handleReply };
