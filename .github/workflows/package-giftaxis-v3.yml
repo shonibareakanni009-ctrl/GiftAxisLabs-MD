@@ -1,0 +1,44 @@
+name: Package GiftAxisLabs V3
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'GiftAxisLabs_V3/**'
+      - '.github/workflows/package-giftaxis-v3.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: Create bot source ZIP
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Create ZIP archive
+        shell: bash
+        run: |
+          cd GiftAxisLabs_V3
+          zip -r ../GiftAxisLabs_V3-source.zip . \
+            -x './node_modules/*' \
+               './.git/*' \
+               './config.js' \
+               './.env' './.env.*' \
+               './session*/**' \
+               './auth_info*/**' \
+               './data/**' \
+               './public/generated/**' \
+               './logs/**' '*.log'
+
+      - name: Upload ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GiftAxisLabs_V3-source
+          path: GiftAxisLabs_V3-source.zip
+          if-no-files-found: error
+          retention-days: 30
