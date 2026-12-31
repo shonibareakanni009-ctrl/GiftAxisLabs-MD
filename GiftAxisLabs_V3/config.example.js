@@ -9,7 +9,7 @@ module.exports = {
     prefix: ".",
 
     geminiKey:   process.env.GEMINI_KEY   || "YOUR_GEMINI_API_KEY",
-    geminiModel: "gemini-2.0-flash",
+    geminiModel: process.env.GEMINI_MODEL || "gemini-4-hydrogen",
 
     telegramBotToken:  process.env.TELEGRAM_BOT_TOKEN  || "YOUR_TELEGRAM_BOT_TOKEN",
     telegramBotToken2: process.env.TELEGRAM_BOT_TOKEN2 || "",
