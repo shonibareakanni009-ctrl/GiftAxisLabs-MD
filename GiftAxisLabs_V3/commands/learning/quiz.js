@@ -36,12 +36,19 @@ module.exports = [
 
     {
         name:        "quiz",
+        replyCommand: "quiz",
         adminOnly:   true,
         aliases:     ["startquiz", "genquiz"],
         description: "Generate and start an AI quiz",
         category:    "learning",
         groupOnly:   true,
         usage:       ".quiz <topic> [questions] e.g: .quiz JavaScript arrays 5",
+        async handleReply(sock, m, body) {
+            const from = m.key.remoteJid;
+            const sender = m.key.participant || m.key.remoteJid;
+            const senderName = m.pushName || sender.split("@")[0];
+            return module.exports.handleQuizAnswer(sock, from, sender, senderName, String(body || ""));
+        },
         async execute(sock, m, args, reply) {
             const from = m.key.remoteJid;
             if (!ldb.isLearningGroup(from)) return reply("❌ Not a Learning Group.");
