@@ -108,9 +108,6 @@ module.exports = [
                 const until = ldb.muteStudent(from, userId, duration, reason, sender);
                 const name  = userId.split("@")[0];
 
-                try {
-                    await sock.groupParticipantsUpdate(from, [userId], "demote").catch(() => {});
-                } catch (_) {}
 
                 await sock.sendMessage(from, {
                     text:
@@ -141,7 +138,7 @@ module.exports = [
             for (const uid of mentions) {
                 if (ldb.getStudent(from, uid)) {
                     ldb.getStudent(from, uid).mutedUntil = null;
-                    ldb.ldb.saveLDB?.();
+                    ldb.saveLDB();
                 }
             }
             await sock.sendMessage(from, {
