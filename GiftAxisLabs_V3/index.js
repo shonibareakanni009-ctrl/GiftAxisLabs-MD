@@ -522,11 +522,12 @@ tgBot.on("message", async (msg) => {
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
-app.use(express.static("public"));
+app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json());
 
 app.post("/api/pair", async (req, res) => {
     const apiKey = req.headers["x-api-key"] || req.body.apiKey;
+    if (!config.apiSecretKey) return res.status(503).json({ success: false, error: "Pairing API is not configured" });
     if (!apiKey || apiKey !== config.apiSecretKey) {
         return res.status(401).json({ success: false, error: "Invalid API key" });
     }
@@ -540,6 +541,7 @@ app.post("/api/pair", async (req, res) => {
 
 app.get("/api/status", (req, res) => {
     const apiKey = req.headers["x-api-key"] || req.query.apiKey;
+    if (!config.apiSecretKey) return res.status(503).json({ success: false, error: "Status API is not configured" });
     if (!apiKey || apiKey !== config.apiSecretKey) {
         return res.status(401).json({ success: false, error: "Invalid API key" });
     }
@@ -568,8 +570,10 @@ app.get("/admin", (req, res) => res.sendFile(path.join(__dirname, "public/admin.
 app.get("/pair", (req, res) => res.sendFile(path.join(__dirname, "public/index.html")));
 
 const ADMIN_SESSIONS = new Map();
+const ADMIN_LOGIN_ATTEMPTS = new Map();
+const PAIR_ATTEMPTS = new Map();
 function genToken() { return require("crypto").randomBytes(20).toString("hex"); }
-function verifyAdmin(token) { const s = ADMIN_SESSIONS.get(token); return s && (Date.now() - s.createdAt < 4 * 3600000); }
+function verifyAdmin(token) { const s = ADMIN_SESSIONS.get(token); if (!s) return false; if (Date.now() - s.createdAt >= 4 * 3600000) { ADMIN_SESSIONS.delete(token); return false; } return true; }
 
 global.messageCount = global.messageCount || 0;
 const recentLogs = [];
@@ -587,8 +591,15 @@ console.error = (...args) => { const line = "ERROR: "+args.map(String).join(" ")
 
 io.on("connection", (socket) => {
     socket.on("pair", async (phone) => {
-        if (!phone) return socket.emit("log", "Please enter a phone number");
-        const result = await requestPairing(null, phone.replace(/[^0-9]/g, ""), "web");
+        if (!config.openPairing) return socket.emit("log", "Web pairing is disabled. Ask an administrator to enable it.");
+        const ip = socket.handshake.address || socket.id;
+        const now = Date.now();
+        const previous = PAIR_ATTEMPTS.get(ip) || 0;
+        if (now - previous < 60000) return socket.emit("log", "Please wait before requesting another pairing code.");
+        const cleanPhone = String(phone || "").replace(/[^0-9]/g, "");
+        if (cleanPhone.length < 10 || cleanPhone.length > 15) return socket.emit("log", "Enter a valid phone number including country code.");
+        PAIR_ATTEMPTS.set(ip, now);
+        const result = await requestPairing(null, cleanPhone, "web");
         if (result.success) {
             socket.emit("pairingCode", result.code);
             socket.emit("log", `✅ Pairing Code: ${result.code}`);
@@ -602,30 +613,35 @@ io.on("connection", (socket) => {
         const sessions = database.getActiveSessions ? database.getActiveSessions() : [];
         let cmdCount = 0;
         try { const cmdDir = path.join(__dirname,"commands"); const scan = d => { fs.readdirSync(d).forEach(f => { const fp=path.join(d,f); if(fs.statSync(fp).isDirectory()) scan(fp); else if(f.endsWith(".js")) cmdCount++; }); }; scan(cmdDir); } catch(e) {}
-        const lgAll = learningDB.getAllGroups ? learningDB.getAllGroups() : [];
+        const lgAll = learningDB.getAllLearningGroups ? learningDB.getAllLearningGroups() : [];
         const lbData = await getLeaderboardData();
         socket.emit("stats", { sessions: sessions.length, commands: cmdCount, messages: global.messageCount||0, groups: lgAll.length, uptime: process.uptime(), ngrokUrl: ngUrl });
         socket.emit("commands", getCommandList());
         socket.emit("leaderboard", lbData);
-        socket.emit("learningGroups", lgAll.map(g => ({ name: g.id.split("@")[0], topic: g.topic, language: g.language, students: g.students ? Object.keys(g.students).length : 0, aiMode: g.aiMode||"off" })));
+        socket.emit("learningGroups", lgAll.map(([id, g]) => ({ name: id.split("@")[0], topic: g.topic, language: g.language, students: Object.keys(learningDB.getAllStudents(id) || {}).length, aiMode: g.aiMode||"off" })));
         socket.emit("activity", getRecentActivity());
-    });
-    socket.on("getSessions", () => {
-        const sessions = database.getActiveSessions ? database.getActiveSessions() : [];
-        socket.emit("sessions", sessions);
     });
     socket.on("getLeaderboard", async () => socket.emit("leaderboard", await getLeaderboardData()));
 
-    socket.on("adminLogin", ({ user, pass }) => {
-        const validUser = user === (config.adminUser || "admin");
-        const validPass = pass === (config.adminPassword || "giftaxis123");
+    socket.on("adminLogin", ({ user, pass } = {}) => {
+        const ip = socket.handshake.address || socket.id;
+        const now = Date.now();
+        const attempt = ADMIN_LOGIN_ATTEMPTS.get(ip) || { count: 0, since: now };
+        if (now - attempt.since > 15 * 60 * 1000) { attempt.count = 0; attempt.since = now; }
+        if (attempt.count >= 5) return socket.emit("adminLoginResult", { success: false, error: "Too many login attempts. Try again in 15 minutes." });
+        attempt.count++;
+        ADMIN_LOGIN_ATTEMPTS.set(ip, attempt);
+        if (!config.adminUser || !config.adminPassword) return socket.emit("adminLoginResult", { success: false, error: "Admin login is not configured. Set ADMIN_USER and ADMIN_PASSWORD." });
+        const validUser = user === config.adminUser;
+        const validPass = pass === config.adminPassword;
         if (!validUser || !validPass) return socket.emit("adminLoginResult", { success: false, error: "Invalid credentials" });
+        ADMIN_LOGIN_ATTEMPTS.delete(ip);
         const token = genToken();
         ADMIN_SESSIONS.set(token, { user, createdAt: Date.now() });
         socket.emit("adminLoginResult", { success: true, token, user });
     });
 
-    socket.on("getAdminDashboard", ({ token }) => {
+    socket.on("getAdminDashboard", ({ token } = {}) => {
         if (!verifyAdmin(token)) return socket.emit("adminLoginResult", { success: false, error: "Session expired" });
         const ngUrl = ngrokManager.getUrl();
         const sessions = database.getActiveSessions ? database.getActiveSessions() : [];
@@ -643,35 +659,35 @@ io.on("connection", (socket) => {
             commandList: getCommandList()
         });
     });
-    socket.on("getAdminLogs", ({ token }) => {
+    socket.on("getAdminLogs", ({ token } = {}) => {
         if (!verifyAdmin(token)) return;
         socket.emit("adminLogs", recentLogs.map(l => l.text));
     });
-    socket.on("getAdminSessions", ({ token }) => {
+    socket.on("getAdminSessions", ({ token } = {}) => {
         if (!verifyAdmin(token)) return;
         const sessions = database.getActiveSessions ? database.getActiveSessions() : [];
         socket.emit("adminSessions", sessions);
     });
-    socket.on("getEconomy", async ({ token }) => {
+    socket.on("getEconomy", async ({ token } = {}) => {
         if (!verifyAdmin(token)) return;
         socket.emit("economy", await getEconomyData());
     });
-    socket.on("getGroups", ({ token }) => {
+    socket.on("getGroups", ({ token } = {}) => {
         if (!verifyAdmin(token)) return;
         const gs = database.db?.groupSettings || {};
         socket.emit("groups", Object.entries(gs).map(([id,s]) => ({ id, members: s.members||"?", aiMode: s.aiMode||"off", slowMode: s.slowMode||0, antiFlood: s.antiFlood||false })));
     });
-    socket.on("getLearning", ({ token }) => {
+    socket.on("getLearning", ({ token } = {}) => {
         if (!verifyAdmin(token)) return;
-        const lgAll = learningDB.getAllGroups ? learningDB.getAllGroups() : [];
-        socket.emit("learning", lgAll.map(g => ({ id: g.id||"?", topic: g.topic||"-", language: g.language||"-", students: g.students?Object.keys(g.students).length:0, labsDone: g.labsDone||0, aiMode: g.aiMode||"off" })));
+        const lgAll = learningDB.getAllLearningGroups ? learningDB.getAllLearningGroups() : [];
+        socket.emit("learning", lgAll.map(([id, g]) => ({ id, topic: g.topic||"-", language: g.language||"-", students: Object.keys(learningDB.getAllStudents(id) || {}).length, labsDone: 0, aiMode: g.aiMode||"off" })));
     });
-    socket.on("getAdminCommands", ({ token }) => {
+    socket.on("getAdminCommands", ({ token } = {}) => {
         if (!verifyAdmin(token)) return;
         socket.emit("adminCommands", getCommandList());
     });
-    socket.on("getFiles", ({ token }) => {
-        if (token && !verifyAdmin(token)) return;
+    socket.on("getFiles", ({ token } = {}) => {
+        if (!verifyAdmin(token)) return socket.emit("files", []);
         const genDir = path.join(__dirname, "public/generated");
         try {
             fsExtra.ensureDirSync(genDir);
@@ -683,16 +699,16 @@ io.on("connection", (socket) => {
             socket.emit("files", files);
         } catch(e) { socket.emit("files", []); }
     });
-    socket.on("getNgrok", ({ token }) => {
-        if (token && !verifyAdmin(token)) return;
+    socket.on("getNgrok", ({ token } = {}) => {
+        if (!verifyAdmin(token)) return;
         socket.emit("ngrokData", { running: ngrokManager.isRunning(), url: ngrokManager.getUrl() });
     });
-    socket.on("getConfig", ({ token }) => {
+    socket.on("getConfig", ({ token } = {}) => {
         if (!verifyAdmin(token)) return;
         socket.emit("configData", { autoRead: config.autoRead, autoStatus: config.autoStatus, openPairing: config.openPairing, ngrokEnabled: config.ngrokEnabled !== false });
     });
 
-    socket.on("adminAction", async ({ token, action, payload = {} }) => {
+    socket.on("adminAction", async ({ token, action, payload = {} } = {}) => {
         if (!verifyAdmin(token)) return socket.emit("adminAction", { success: false, error: "Not authorized" });
         try {
             switch(action) {
@@ -703,7 +719,7 @@ io.on("connection", (socket) => {
                     socket.emit("adminAction", { success: true, message: "Shutting down..." });
                     setTimeout(() => process.exit(1), 1000); break;
                 case "clearSessions":
-                    if (database.clearAllSessions) database.clearAllSessions();
+                    for (const [sessionId] of database.getActiveSessions()) database.removeSession(sessionId);
                     socket.emit("adminAction", { success: true, message: "All sessions cleared." }); break;
                 case "reloadCommands":
                     socket.emit("adminAction", { success: true, message: "Commands reloaded (restart for full effect)." }); break;
@@ -733,15 +749,17 @@ io.on("connection", (socket) => {
                     } break; }
                 case "econGive": {
                     const { user, amount } = payload;
+                    if (typeof user !== "string" || !user.trim() || !Number.isSafeInteger(Number(amount)) || Number(amount) <= 0) throw new Error("Enter a valid user and positive whole-number amount.");
                     const econPath = path.join(__dirname, "data/economy.json");
                     const edb = await fsExtra.readJson(econPath).catch(() => ({}));
                     const uid = user.includes("@") ? user : user+"@s.whatsapp.net";
                     if (!edb[uid]) edb[uid] = { balance: 0 };
-                    edb[uid].balance = (edb[uid].balance||0) + amount;
+                    edb[uid].balance = (edb[uid].balance||0) + Number(amount);
                     await fsExtra.writeJson(econPath, edb);
                     socket.emit("adminAction", { success: true, message: `Gave $${amount} to ${user}` }); break; }
                 case "econReset": {
                     const { user } = payload;
+                    if (typeof user !== "string" || !user.trim()) throw new Error("Enter a valid user ID or phone number.");
                     const econPath2 = path.join(__dirname, "data/economy.json");
                     const edb2 = await fsExtra.readJson(econPath2).catch(() => ({}));
                     const uid2 = user.includes("@") ? user : user+"@s.whatsapp.net";
@@ -755,12 +773,12 @@ io.on("connection", (socket) => {
                     if (database.removeSession) database.removeSession(payload.id);
                     socket.emit("adminAction", { success: true, message: "Session removed." }); break; }
                 case "toggleConfig":
+                    if (!["autoRead", "autoStatus", "openPairing", "ngrokEnabled"].includes(payload.key)) throw new Error("This configuration key cannot be changed here.");
                     config[payload.key] = !config[payload.key];
                     socket.emit("adminAction", { success: true, message: `${payload.key} = ${config[payload.key]}` });
                     socket.emit("configData", { autoRead: config.autoRead, autoStatus: config.autoStatus, openPairing: config.openPairing, ngrokEnabled: config.ngrokEnabled }); break;
                 case "changePassword":
-                    config.adminPassword = payload.password;
-                    socket.emit("adminAction", { success: true, message: "Password updated for this session. Edit config.js to make it permanent." }); break;
+                    socket.emit("adminAction", { success: false, error: "Password changes must be made through the ADMIN_PASSWORD environment variable, then restart the bot." }); break;
                 default:
                     socket.emit("adminAction", { success: false, error: "Unknown action: " + action });
             }
@@ -982,10 +1000,10 @@ async function startGiftAxis() {
             if (database.db.botSleeping && !config.ownerNumber.includes(sender)) return;
             if (config.autoRead) await sock.readMessages([m.key]);
 
+            let isGroupAdmin = false;
             if (from.endsWith("@g.us")) {
                 try {
                     const gs = database.getGroupSettings(from);
-                    let isGroupAdmin = false;
                     try {
                         const gMeta = await sock.groupMetadata(from);
                         const sp = gMeta.participants.find(p => p.id === sender);
@@ -1116,7 +1134,7 @@ async function startGiftAxis() {
                         const floodMod=commands.get("antiflood");const mc=floodMod?._msgCount||new Map();
                         const fkey=from+":"+sender;const now2=Date.now();
                         if(!mc.has(fkey))mc.set(fkey,{count:1,window:now2});
-                        else{const fc=mc.get(fkey);if(now2-fc.window>10000){fc.count=1;fc.window=now2;}else{fc.count++;const lim=gs4.antiFloodLimit||5;if(fc.count>lim){try{await sock.sendMessage(from,{delete:m.key});}catch(e){}await sock.sendMessage(from,{text:"🌊 @"+sender.split("@")[0]+" flooding! Muted 60s.",mentions:[sender]},{quoted:m});try{await sock.groupParticipantsUpdate(from,[sender],"demote");}catch(e){}setTimeout(async()=>{try{await sock.groupParticipantsUpdate(from,[sender],"promote");}catch(e){}},60000);fc.count=0;}}}
+                        else{const fc=mc.get(fkey);if(now2-fc.window>10000){fc.count=1;fc.window=now2;}else{fc.count++;const lim=gs4.antiFloodLimit||5;if(fc.count>lim){try{await sock.sendMessage(from,{delete:m.key});}catch(e){}await sock.sendMessage(from,{text:"🌊 @"+sender.split("@")[0]+" flooding! Muted 60s.",mentions:[sender]},{quoted:m});database.muteMember(from,sender);setTimeout(()=>{try{database.unmuteMember(from,sender);}catch(e){}},60000);fc.count=0;}}}
                     }
                 } catch(e) {}
                 try {
