@@ -20,7 +20,9 @@ async function generateText(prompt, options = {}) {
         throw new TypeError("Gemini prompt must be a non-empty string.");
     }
 
-    const model = options.model || config.geminiModel || "gemini-4-hydrogen";
+    const configuredModel = process.env.GEMINI_MODEL || config.geminiModel;
+    // gemini-2.0-flash was retired; transparently move old config files to the current default.
+    const model = options.model || (configuredModel && configuredModel !== "gemini-2.0-flash" ? configuredModel : "gemini-4-hydrogen");
     const request = {
         model,
         input: prompt,
