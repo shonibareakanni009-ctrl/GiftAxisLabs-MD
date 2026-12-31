@@ -54,6 +54,7 @@ try {
 }
 
 let sock = null;
+let authState = null;
 let reconnectTimer = null;
 let reminderInterval = null;
 let startInProgress = false;
@@ -87,7 +88,7 @@ async function requestPairing(chatId, phoneNumber, source = "telegram") {
         return { success: false, error: "Socket not ready" };
     }
 
-    if (sock.authState?.creds?.registered) {
+    if (authState?.creds?.registered) {
         const msg = `┌ ❏ ◆ ⌜✅ 𝗔𝗟𝗥𝗘𝗔𝗗𝗬 𝗣𝗔𝗜𝗥𝗘𝗗⌟ ◆\n│\n├◆ ʙᴏᴛ ɪs ᴀʟʀᴇᴀᴅʏ ᴄᴏɴɴᴇᴄᴛᴇᴅ!\n├◆ ᴜsᴇ /unpair ᴛᴏ ᴅɪsᴄᴏɴɴᴇᴄᴛ\n│\n└ ❏`;
         if (source === "telegram") tgBot.sendMessage(chatId, msg);
         return { success: false, error: "Already paired" };
@@ -961,6 +962,7 @@ async function startGiftAxisInternal() {
     }
 
     const { state, saveCreds } = await useMultiFileAuthState(SESSION_DIR);
+    authState = state;
     console.log(`[Bot ${BOT_INDEX}] WhatsApp auth state: ${state.creds?.registered ? "registered session found" : "no registered session"} (directory: ${SESSION_DIR})`);
     const { version } = await fetchLatestBaileysVersion();
 
@@ -1023,7 +1025,10 @@ async function startGiftAxisInternal() {
         }
     });
 
-    sock.ev.on("creds.update", saveCreds);
+    activeSock.ev.on("creds.update", (update) => {
+        if (sock !== activeSock) return;
+        saveCreds(update);
+    });
 
     sock.ev.on("group-participants.update", async (update) => {
         if (sock !== activeSock) return;
