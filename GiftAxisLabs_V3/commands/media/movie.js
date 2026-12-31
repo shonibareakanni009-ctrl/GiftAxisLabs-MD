@@ -1,0 +1,109 @@
+"use strict";
+
+const movies = require("../../lib/movieLibrary");
+const pending = new Map();
+const TTL = 15 * 60 * 1000;
+
+function requestKey(m) {
+  return String(m.key.remoteJid) + ":" + String(m.key.participant || m.key.remoteJid);
+}
+function sizeText(bytes) {
+  return bytes >= 1073741824 ? (bytes / 1073741824).toFixed(2) + " GB" : Math.round(bytes / 1048576) + " MB";
+}
+function help() {
+  return "🎬 *GiftAxis movie library*\n" +
+    ".movie <title> — search eligible movies\n" +
+    ".movie select <number> — select a match\n" +
+    ".movie confirm — approve a new download\n" +
+    ".movie cancel — cancel the request\n\n" +
+    "Only public-domain, CC BY, and CC BY-SA items are eligible.";
+}
+
+module.exports = {
+  name: "movie",
+  alias: ["movies", "film"],
+  async execute(sock, m, args, reply) {
+    const key = requestKey(m);
+    const action = String(args[0] || "").toLowerCase();
+    if (!args.length || action === "help") return reply(help());
+
+    if (action === "cancel") {
+      pending.delete(key);
+      return reply("✅ Request cancelled. No download was started.");
+    }
+
+    if (action === "select") {
+      const state = pending.get(key);
+      if (!state || state.expiresAt < Date.now() || !state.results) {
+        pending.delete(key);
+        return reply("Your search expired. Search again with .movie <title>.");
+      }
+      const number = Number(args[1]);
+      if (!Number.isInteger(number) || number < 1 || number > state.results.length) {
+        return reply("Choose a result number between 1 and " + state.results.length + ".");
+      }
+      const item = state.results[number - 1];
+      const cached = await movies.getCached(item.identifier);
+      if (cached) {
+        const link = movies.linkFor(cached);
+        if (!link) return reply("✅ This movie is already cached, but no public link is configured. Set PUBLIC_URL or enable the public tunnel.");
+        pending.delete(key);
+        return reply("✅ *Already saved in GiftAxis MD*\n🎬 " + cached.title +
+          "\n📦 " + sizeText(cached.size) + "\n⬇️ Download: " + link);
+      }
+      state.selected = item;
+      state.results = null;
+      state.expiresAt = Date.now() + TTL;
+      pending.set(key, state);
+      return reply("🎬 *Selected:* " + item.title + " (" + item.year + ")" +
+        "\n📚 Provider: " + item.provider + "\n⚖️ Licence: " + item.licenseUrl +
+        "\n\nThis movie is not cached. Reply with .movie confirm to download it to GiftAxis MD local storage, or .movie cancel to stop. No download starts until you confirm.");
+    }
+
+    if (action === "confirm") {
+      const state = pending.get(key);
+      if (!state || !state.selected || state.expiresAt < Date.now()) {
+        pending.delete(key);
+        return reply("There is no pending download to confirm. Search again with .movie <title>.");
+      }
+      if (state.downloading) return reply("⏳ This movie is already downloading for your request.");
+      state.downloading = true;
+      pending.set(key, state);
+      await reply("⏳ Confirmed. Saving *" + state.selected.title + "* to GiftAxis MD local storage...");
+      try {
+        const record = await movies.downloadArchiveMovie(state.selected);
+        const link = movies.linkFor(record);
+        pending.delete(key);
+        if (!link) return reply("✅ Saved locally: " + record.title + "\n📦 " + sizeText(record.size) +
+          "\nNo public URL is configured. Set PUBLIC_URL or enable the public tunnel to share it.");
+        return reply("✅ *Movie saved successfully*\n🎬 " + record.title + "\n📦 " +
+          sizeText(record.size) + "\n⬇️ Your download link: " + link +
+          "\n\nThe file is cached locally for future requests.");
+      } catch (error) {
+        pending.delete(key);
+        console.error("[GiftAxis Movie] Download failed:", error.message);
+        return reply("❌ Download failed: " + error.message);
+      }
+    }
+
+    const query = args.join(" ").trim();
+    if (!query) return reply(help());
+    await reply("🔎 Searching the supported, licence-filtered catalogue for *" + query + "*...");
+    try {
+      const results = await movies.searchArchive(query);
+      if (!results.length) {
+        return reply("No eligible results were found. The current provider only lists items declaring a public-domain, CC BY, or CC BY-SA licence.");
+      }
+      pending.set(key, { results, selected: null, expiresAt: Date.now() + TTL });
+      const lines = results.map((item, i) =>
+        (i + 1) + ". *" + item.title + "* (" + item.year + ")\n   " +
+        item.creator + "\n   Licence: " + item.licenseUrl
+      ).join("\n\n");
+      return reply("🎬 *Eligible matches for " + query + ":*\n\n" + lines +
+        "\n\nChoose with .movie select <number>. GiftAxis MD will ask for confirmation before downloading.");
+    } catch (error) {
+      console.error("[GiftAxis Movie] Search failed:", error.message);
+      return reply("❌ Movie search failed: " + error.message);
+    }
+  }
+};
