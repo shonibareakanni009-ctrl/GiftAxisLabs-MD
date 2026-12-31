@@ -5,7 +5,7 @@ const path = require("path");
 
 module.exports = {
     name: "menu",
-    alias: ["m"],
+    alias: ["m", "help"],
     async execute(sock, m, args, reply) {
         const uptime = process.uptime();
         const hours = Math.floor(uptime / 3600);
