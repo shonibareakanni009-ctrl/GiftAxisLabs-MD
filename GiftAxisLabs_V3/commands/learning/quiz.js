@@ -72,6 +72,19 @@ module.exports = [
             try {
                 const quizData = await gemini.generateQuiz(topic, g.language, numQ);
                 if (!quizData?.questions?.length) return reply("❌ Failed to generate quiz. Try again.");
+                const validQuestions = quizData.questions.filter(q =>
+                    q && typeof q.q === "string" && q.q.trim() &&
+                    q.options && ["A", "B", "C", "D"].every(k => typeof q.options[k] === "string") &&
+                    ["A", "B", "C", "D"].includes(String(q.answer || "").toUpperCase())
+                );
+                if (!validQuestions.length) return reply("❌ The AI returned invalid quiz questions. Please try again.");
+                quizData.questions = validQuestions.slice(0, numQ).map(q => ({
+                    ...q,
+                    answer: String(q.answer).toUpperCase(),
+                    points: Math.max(1, Math.min(100, Number(q.points) || 10))
+                }));
+                quizData.timePerQuestion = Math.max(10, Math.min(120, Number(quizData.timePerQuestion) || 30));
+                quizData.totalPoints = quizData.questions.reduce((sum, q) => sum + q.points, 0);
 
                 quizData.createdBy = m.key.participant || m.key.remoteJid;
                 const quiz = ldb.startQuiz(from, quizData);
