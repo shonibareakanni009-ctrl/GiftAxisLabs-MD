@@ -14,6 +14,8 @@ function evaluate(guess, answer) {
 }
 module.exports = {
   name: "wordle",
+    replyEnabled: true,
+    replyOwnerOnly: true,
     replyCommand: "wordle", alias: ["wg","wordgame"],
   description: "Play Wordle — guess the 5-letter word in 6 tries",
   category: "games",
