@@ -1013,7 +1013,7 @@ async function startGiftAxis() {
     } catch (error) {
         const failedSocket = sock;
         sock = null;
-        try { failedSocket?.destroy?.(); } catch (_) {}
+        try { await failedSocket?.destroy?.(); } catch (_) {}
         releaseAuthState();
         throw error;
     } finally {
@@ -1093,7 +1093,9 @@ async function startGiftAxisInternal() {
 
             if (reason === DisconnectReason.loggedOut) {
                 if (sock === activeSock) sock = null;
-                try { activeSock.destroy?.(); } catch (_) {}
+                try { await activeSock.destroy?.(); } catch (error) {
+                    console.warn(`[Bot ${BOT_INDEX}] Could not destroy logged-out socket:`, error.message);
+                }
                 clearSessionArtifacts();
                 scheduleReconnect(reasonName);
             } else if (
@@ -1102,7 +1104,9 @@ async function startGiftAxisInternal() {
                 reason === DisconnectReason.forbidden
             ) {
                 if (sock === activeSock) sock = null;
-                try { activeSock.destroy?.(); } catch (_) {}
+                try { await activeSock.destroy?.(); } catch (error) {
+                    console.warn(`[Bot ${BOT_INDEX}] Could not destroy disconnected socket:`, error.message);
+                }
                 releaseAuthState();
                 io.emit("status", "⚠️ WhatsApp connection needs attention");
                 console.error(`[Bot ${BOT_INDEX}] Baileys will not retry automatically after ${reasonName}.`);
@@ -1561,11 +1565,11 @@ async function startGiftAxisInternal() {
     });
 
     // Start only after all listeners are registered, so pairing and status events are not missed.
-    activeSock.connect().catch((error) => {
+    activeSock.connect().catch(async (error) => {
         if (sock !== activeSock) return;
         console.error(`[Bot ${BOT_INDEX}] Baileys connection failed:`, error.message);
         sock = null;
-        try { activeSock.destroy?.(); } catch (_) {}
+        try { await activeSock.destroy?.(); } catch (_) {}
         releaseAuthState();
         scheduleReconnect("connection startup failure");
     });
