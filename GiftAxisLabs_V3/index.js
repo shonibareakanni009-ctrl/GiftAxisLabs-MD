@@ -1436,7 +1436,7 @@ async function startGiftAxisInternal() {
                     }
                 }
                 try {
-                    await replyRouter.runWithCommand(cmdName, from, sender, () => command.execute(sock, m, args, reply), command.replyCommand);
+                    await replyRouter.runWithCommand(cmdName, from, sender, () => command.execute(sock, m, args, reply), command.replyCommand, command.replyEnabled, command.replyOwnerOnly);
                 } catch (e) {
                     console.error(`❌ [Bot ${BOT_INDEX}] Error in command ${cmdName}:`, e.message);
                     reply(config.msg.error + `\n\n_${e.message}_`);
