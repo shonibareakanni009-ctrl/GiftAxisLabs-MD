@@ -37,8 +37,8 @@ module.exports = {
       }
       pending.set(key, { directUrl, directTitle: title, selected: null, expiresAt: Date.now() + TTL });
       return reply("🎬 *Direct video link received:* " + title +
-        "\\nOnly continue if you have permission to download and share this file. The link must point directly to an MP4, M4V, or WebM file." +
-        "\\n\\nReply with .movie confirm to download it, or .movie cancel to stop.");
+        "\nOnly continue if you have permission to download and share this file. The link must point directly to an MP4, M4V, or WebM file." +
+        "\n\nReply with .movie confirm to download it, or .movie cancel to stop.");
     }
 
     if (action === "cancel") {
