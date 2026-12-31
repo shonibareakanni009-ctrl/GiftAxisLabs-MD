@@ -24,7 +24,8 @@
     "start": "node index.js",
     "start:all": "node start-all.js",
     "dev": "node --watch index.js",
-    "check:commands": "node scripts/validate-commands.js"
+    "check:commands": "node scripts/validate-commands.js",
+    "check:project": "node scripts/validate-project.js && npm run check:commands"
   },
   "engines": {
     "node": ">=18.0.0"
