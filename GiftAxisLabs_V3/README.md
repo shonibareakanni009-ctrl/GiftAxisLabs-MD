@@ -61,6 +61,10 @@ nano config.js   # Fill in your tokens
 node index.js
 ```
 
+### Optional URL shortening
+
+The `.shorten`, `.shortlink`, and `.tinyurl` commands use TinyURL's supported `POST https://api.tinyurl.com/create` endpoint. Create a TinyURL API token with **Create TinyURL** permission, then set `TINYURL_API_TOKEN` in `.env`. The previous `api-create.php` endpoint is deprecated and may add an interstitial preview page.
+
 ### Optional code execution
 
 The `.run` command uses a self-hosted [Piston](https://github.com/engineer-man/piston) server. The public Piston API is no longer open for unrestricted anonymous use. Set `PISTON_API_URL` to your server base URL (for example, `http://127.0.0.1:2000`) to enable code execution. Leave it blank to disable `.run` safely.
