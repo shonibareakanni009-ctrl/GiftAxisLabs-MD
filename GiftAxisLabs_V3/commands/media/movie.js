@@ -53,6 +53,8 @@ module.exports = {
       args.splice(0, 1, "select", action);
       action = "select";
     }
+
+    if (action === "select") {
       const state = pending.get(key);
       if (!state || state.expiresAt < Date.now() || !state.results) {
         pending.delete(key);
