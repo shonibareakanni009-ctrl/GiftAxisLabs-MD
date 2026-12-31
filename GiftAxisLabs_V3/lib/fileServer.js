@@ -23,7 +23,7 @@ setInterval(() => {
 
 async function serveFile(content, filename, opts = {}) {
     const safe = filename.replace(/[^a-zA-Z0-9_\-\.]/g, "_");
-    const id   = crypto.randomBytes(4).toString("hex");
+    const id   = crypto.randomBytes(16).toString("hex");
     const name = `${id}_${safe}`;
     const filePath = path.join(GEN_DIR, name);
 
@@ -39,7 +39,7 @@ async function serveFile(content, filename, opts = {}) {
 
 async function serveBuffer(buffer, filename) {
     const safe = filename.replace(/[^a-zA-Z0-9_\-\.]/g, "_");
-    const id   = crypto.randomBytes(4).toString("hex");
+    const id   = crypto.randomBytes(16).toString("hex");
     const name = `${id}_${safe}`;
     const filePath = path.join(GEN_DIR, name);
 
