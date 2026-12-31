@@ -570,7 +570,7 @@ const recentLogs = [];
 function pushLog(line) {
     recentLogs.push({ text: line, ts: Date.now() });
     if (recentLogs.length > 200) recentLogs.shift();
-    io.emit("adminLog", line);
+    io.to("admins").emit("adminLog", line);
 }
 const _origLog = console.log.bind(console);
 console.log = (...args) => { const line = args.map(String).join(" "); _origLog(line); pushLog(line); };
@@ -608,8 +608,6 @@ io.on("connection", (socket) => {
         socket.emit("stats", { sessions: sessions.length, commands: cmdCount, messages: global.messageCount||0, groups: lgAll.length, uptime: process.uptime(), ngrokUrl: ngUrl });
         socket.emit("commands", getCommandList());
         socket.emit("leaderboard", lbData);
-        socket.emit("learningGroups", lgAll.map(([id, g]) => ({ name: id.split("@")[0], topic: g.topic, language: g.language, students: Object.keys(learningDB.getAllStudents(id) || {}).length, aiMode: g.aiMode||"off" })));
-        socket.emit("activity", getRecentActivity());
     });
     socket.on("getLeaderboard", async () => socket.emit("leaderboard", await getLeaderboardData()));
 
@@ -628,6 +626,7 @@ io.on("connection", (socket) => {
         ADMIN_LOGIN_ATTEMPTS.delete(ip);
         const token = genToken();
         ADMIN_SESSIONS.set(token, { user, createdAt: Date.now() });
+        socket.join("admins");
         socket.emit("adminLoginResult", { success: true, token, user });
     });
 
