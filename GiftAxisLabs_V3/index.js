@@ -14,6 +14,7 @@ const ngrokManager  = require("./lib/ngrokManager");
 const geminiAgent   = require("./lib/geminiAgent");
 const learningDB    = require("./lib/learningDB");
 const fileServer    = require("./lib/fileServer");
+const movieLibrary = require("./lib/movieLibrary");
 const os            = require("os");
 const fsExtra       = require("fs-extra");
 
@@ -514,6 +515,7 @@ const server = http.createServer(app);
 const io = new Server(server);
 app.use(express.static(path.join(__dirname, "public")));
 app.use(express.json());
+movieLibrary.registerRoutes(app);
 
 app.post("/api/pair", async (req, res) => {
     const apiKey = req.headers["x-api-key"] || req.body.apiKey;
