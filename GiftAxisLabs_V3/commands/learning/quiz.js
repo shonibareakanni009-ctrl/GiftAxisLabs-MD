@@ -48,7 +48,12 @@ module.exports = [
             const from = m.key.remoteJid;
             const sender = m.key.participant || m.key.remoteJid;
             const senderName = m.pushName || sender.split("@")[0];
-            return module.exports.handleQuizAnswer(sock, from, sender, senderName, String(body || ""));
+            const answer = String(body || "").trim().toUpperCase();
+            if (!["A", "B", "C", "D"].includes(answer)) {
+                await sock.sendMessage(from, { text: "Please reply with A, B, C, or D.", quoted: m });
+                return true;
+            }
+            return module.exports.handleQuizAnswer(sock, from, sender, senderName, answer);
         },
         async execute(sock, m, args, reply) {
             const from = m.key.remoteJid;
