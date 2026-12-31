@@ -21,10 +21,11 @@ function help() {
 
 module.exports = {
   name: "movie",
+    replyCommand: "movie",
   alias: ["movies", "film"],
   async execute(sock, m, args, reply) {
     const key = requestKey(m);
-    const action = String(args[0] || "").toLowerCase();
+    let action = String(args[0] || "").toLowerCase();
     if (!args.length || action === "help") return reply(help());
 
     if (action === "url") {
@@ -46,7 +47,7 @@ module.exports = {
       return reply("✅ Request cancelled. No download was started.");
     }
 
-    if (action === "select") {
+    if (/^\\d+$/.test(action) && pending.get(key)?.results) { args.splice(0, 1, "select", action); action = "select"; }\n\n    if (action === "select") {
       const state = pending.get(key);
       if (!state || state.expiresAt < Date.now() || !state.results) {
         pending.delete(key);
