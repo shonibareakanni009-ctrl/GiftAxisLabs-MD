@@ -1,7 +1,7 @@
 const config = require("../../config");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 module.exports = {
-    name: "solve", alias: ["problem","think"],
+    name: "mathsolve", alias: ["problem","think"],
     async execute(sock, m, args, reply) {
         if (!args.length) return reply("Usage: .solve <problem or question>\nExample: .solve What is the time complexity of binary search?");
         const problem = args.join(" ");
