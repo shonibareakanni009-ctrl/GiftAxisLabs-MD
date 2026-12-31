@@ -19,6 +19,7 @@ module.exports = {
     telegramBotToken5: process.env.TELEGRAM_BOT_TOKEN5 || "",
     telegramOwnerId: process.env.TELEGRAM_OWNER_ID || "",
     newsDataApiKey: process.env.NEWS_DATA_API_KEY || "",
+    pistonApiUrl: process.env.PISTON_API_URL || "",
     ngrokAuthToken: process.env.NGROK_AUTH_TOKEN || process.env.NGROK_AUTHTOKEN || "",
     ngrokEnabled: process.env.NGROK_ENABLED === "true",
     openPairing: process.env.OPEN_PAIRING === "true",
