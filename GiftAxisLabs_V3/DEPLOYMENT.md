@@ -391,6 +391,19 @@ docker-compose down
 
 ---
 
+## 🎬 Movie library storage and public download links
+
+GiftAxis MD stores eligible movie downloads under `data/movies/` and serves tokenised links from `/movie-download/:token`.
+
+- Set `PUBLIC_URL` to the public HTTPS base URL of this service (for example, your Railway/Render/VPS domain), with no trailing slash.
+- Alternatively, configure `NGROK_ENABLED=true` and `NGROK_AUTH_TOKEN` to expose the server through its tunnel.
+- Mount persistent storage for the application's `data/` directory. On a container platform, attach a persistent volume to the directory containing `GiftAxisLabs_V3/data`; otherwise downloaded files and the library index can disappear on redeploy.
+- `MOVIE_MAX_BYTES` sets the per-file limit in bytes (default: 2147483648, or 2 GiB).
+
+The current built-in provider is Internet Archive. It only offers items declaring a public-domain, CC BY, or CC BY-SA licence; it does not integrate unofficial MovieBox/Nkiri extractors.
+
+---
+
 ## 🌍 Ngrok vs Permanent URL
 
 | Setup | Ngrok needed? | Notes |
