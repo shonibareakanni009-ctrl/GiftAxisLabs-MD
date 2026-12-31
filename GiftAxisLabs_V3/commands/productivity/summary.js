@@ -1,7 +1,7 @@
 const config = require("../../config");
 const { GoogleGenerativeAI } = require("@google/generative-ai");
 module.exports = {
-    name: "summary", alias: ["summarize","tldr"],
+    name: "textsummary", alias: ["summarize","tldr"],
     async execute(sock, m, args, reply) {
         const quoted = m.message?.extendedTextMessage?.contextInfo?.quotedMessage;
         const text = args.join(" ") || quoted?.conversation || quoted?.extendedTextMessage?.text;
