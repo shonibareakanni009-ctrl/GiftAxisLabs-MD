@@ -11,8 +11,6 @@ module.exports = {
   name: "story",
     replyEnabled: true,
     replyOwnerOnly: true,
-    replyEnabled: true,
-    replyOwnerOnly: true,
     replyCommand: "story", alias: ["collab","storyteller"],
   description: "Collaborative AI story — you and the AI build a story together",
   category: "ai",
