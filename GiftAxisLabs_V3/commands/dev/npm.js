@@ -1,7 +1,7 @@
 const config = require("../../config");
 const axios = require("axios");
 module.exports = {
-  name: "npm", alias: ["package","npmsearch"],
+  name: "npmdev", alias: ["package","npmsearch"],
   description: "Look up an NPM package",
   category: "dev",
   async execute(sock, m, args, reply) {
