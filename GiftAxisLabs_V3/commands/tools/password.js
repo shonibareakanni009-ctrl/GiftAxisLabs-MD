@@ -1,6 +1,6 @@
 module.exports = {
     name: "password",
-    alias: ["passgen", "genpass"],
+    alias: [ "genpass"],
     async execute(sock, m, args, reply) {
         const length = parseInt(args[0]) || 16;
         const chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!@#$%^&*()_+-=";
