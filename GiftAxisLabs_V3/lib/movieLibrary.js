@@ -5,6 +5,7 @@ const fs = require("fs-extra");
 const path = require("path");
 const crypto = require("crypto");
 const { pipeline } = require("stream/promises");
+const { Transform } = require("stream");
 const ngrok = require("./ngrokManager");
 
 const STORE = path.join(__dirname, "../data/movies");
@@ -119,7 +120,15 @@ async function downloadArchiveMovie(item) {
         response.data.destroy();
         throw new Error("The movie exceeds the configured size limit.");
       }
-      await pipeline(response.data, fs.createWriteStream(tempPath, { flags: "wx" }));
+      let received = 0;
+      const byteLimit = new Transform({
+        transform(chunk, encoding, callback) {
+          received += chunk.length;
+          if (received > MAX_BYTES) return callback(new Error("The movie exceeded the configured size limit during transfer."));
+          callback(null, chunk);
+        }
+      });
+      await pipeline(response.data, byteLimit, fs.createWriteStream(tempPath, { flags: "wx" }));
       const stat = await fs.stat(tempPath);
       if (!stat.size || stat.size > MAX_BYTES) throw new Error("The downloaded file is empty or exceeds the configured size limit.");
       await fs.move(tempPath, finalPath, { overwrite: true });
