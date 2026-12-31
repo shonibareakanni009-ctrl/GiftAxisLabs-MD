@@ -33,10 +33,10 @@ jobs:
         shell: bash
         run: |
           cd GiftAxisLabs_V3
+          cp config.example.js config.js
           zip -r ../GiftAxisLabs_V3-without-node_modules.zip . \
             -x './node_modules/*' \
                './.git/*' \
-               './config.js' \
                './.env' './.env.*' \
                './session*/**' \
                './auth_info*/**' \
@@ -50,7 +50,6 @@ jobs:
           cd GiftAxisLabs_V3
           zip -r ../GiftAxisLabs_V3-with-node_modules.zip . \
             -x './.git/*' \
-               './config.js' \
                './.env' './.env.*' \
                './session*/**' \
                './auth_info*/**' \
