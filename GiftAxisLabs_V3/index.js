@@ -832,7 +832,7 @@ global.botStartTime = Date.now();
 
 const loadCommands = (dir) => {
     if (!fs.existsSync(dir)) return;
-    const files = fs.readdirSync(dir);
+    const files = fs.readdirSync(dir).sort();
     for (const file of files) {
         const fullPath = path.join(dir, file);
         if (fs.statSync(fullPath).isDirectory()) {
@@ -843,11 +843,22 @@ const loadCommands = (dir) => {
                 const cmds = Array.isArray(cmdExport) ? cmdExport : [cmdExport];
                 for (const cmd of cmds) {
                     if (!cmd || !cmd.name) continue;
-                    commands.set(cmd.name, cmd);
-                    if (Array.isArray(cmd.alias)) cmd.alias.forEach(a => commands.set(a, cmd));
-                    if (Array.isArray(cmd.aliases)) cmd.aliases.forEach(a => commands.set(a, cmd));
+                    if (typeof cmd.execute !== "function") {
+                        console.warn(`⚠️ Skipping invalid command export in ${fullPath}: missing execute()`);
+                        continue;
+                    }
+                    const keys = [cmd.name, ...(Array.isArray(cmd.alias) ? cmd.alias : []), ...(Array.isArray(cmd.aliases) ? cmd.aliases : [])]
+                        .filter(Boolean).map(key => String(key).toLowerCase());
+                    for (const key of keys) {
+                        if (commands.has(key) && commands.get(key) !== cmd) {
+                            console.warn(`⚠️ Duplicate command/alias "${key}" in ${fullPath}; later sorted file takes precedence.`);
+                        }
+                        commands.set(key, cmd);
+                    }
                 }
-            } catch (e) { console.error(`❌ Error loading ${file}:`, e.message); }
+            } catch (e) {
+                console.error(`❌ Error loading ${fullPath}:`, e.stack || e.message);
+            }
         }
     }
 };
