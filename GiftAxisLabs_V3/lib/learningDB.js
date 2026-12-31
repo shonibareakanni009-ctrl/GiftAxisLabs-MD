@@ -273,7 +273,7 @@ function advanceQuiz(groupId) {
     const quiz = ldb.quizzes[groupId]?.active;
     if (!quiz) return null;
     quiz.currentQ++;
-    if (quiz.currentQ >= quiz.questions.length) return endQuiz(groupId);
+    if (quiz.currentQ >= quiz.questions.length) { endQuiz(groupId); return null; }
     saveLDB();
     return quiz.questions[quiz.currentQ];
 }
