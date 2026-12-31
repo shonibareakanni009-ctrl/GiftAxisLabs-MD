@@ -55,7 +55,24 @@ try {
 
 let sock = null;
 let reconnectTimer = null;
+let reminderInterval = null;
+let startInProgress = false;
 let pairingInProgress = false;
+
+const normalizeJid = (value) => String(value || "").replace(/:\\d+(?=@)/, "").toLowerCase();
+
+function scheduleReconnect(reason = "connection lost") {
+    if (reconnectTimer) return;
+    reconnectTimer = setTimeout(async () => {
+        reconnectTimer = null;
+        try {
+            await startGiftAxis();
+        } catch (err) {
+            console.error("[Bot " + BOT_INDEX + "] Reconnect after " + reason + " failed:", err.message);
+            scheduleReconnect("startup failure");
+        }
+    }, 5000);
+}
 
 async function requestPairing(chatId, phoneNumber, source = "telegram") {
     let waited = 0;
@@ -980,12 +997,8 @@ async function startGiftAxis() {
                     fs.mkdirSync(SESSION_DIR, { recursive: true });
                 } catch (_) {}
             }
-            if (!reconnectTimer) {
-                reconnectTimer = setTimeout(() => {
-                    reconnectTimer = null;
-                    startGiftAxis().catch(err => console.error(`[Bot ${BOT_INDEX}] Reconnect failed:`, err.message));
-                }, 5000);
-            }
+            if (sock === activeSock) sock = null;
+            scheduleReconnect(reasonName);
 
         } else if (connection === "open") {
             if (reconnectTimer) {
@@ -1030,15 +1043,24 @@ async function startGiftAxis() {
         });
     }
 
-    setInterval(async () => {
-        if (!sock) return;
-        const due = database.getDueReminders();
-        for (const r of due) {
+    if (!reminderInterval) {
+        reminderInterval = setInterval(async () => {
+            const activeSock = sock;
+            if (!activeSock) return;
             try {
-                await sock.sendMessage(r.chatId, { text: `⏰ Reminder: ${r.message}` + config.footer });
-            } catch (_) {}
-        }
-    }, 10000);
+                const due = database.getDueReminders();
+                for (const reminder of due) {
+                    try {
+                        await activeSock.sendMessage(reminder.chatId, {
+                            text: `⏰ Reminder: ${reminder.message}` + config.footer
+                        });
+                    } catch (_) {}
+                }
+            } catch (e) {
+                console.error(`[Bot ${BOT_INDEX}] Reminder polling error:`, e.message);
+            }
+        }, 10000);
+    }
 
     sock.ev.on("messages.upsert", async (chatUpdate) => {
         try {
