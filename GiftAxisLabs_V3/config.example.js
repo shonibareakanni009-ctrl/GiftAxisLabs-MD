@@ -8,7 +8,7 @@ module.exports = {
 
     prefix: ".",
 
-    geminiKey:   process.env.GEMINI_KEY   || "YOUR_GEMINI_API_KEY",
+    geminiKey:   process.env.GEMINI_KEY || process.env.GEMINI_API_KEY || "YOUR_GEMINI_API_KEY",
     geminiModel: process.env.GEMINI_MODEL || "gemini-4-hydrogen",
 
     telegramBotToken:  process.env.TELEGRAM_BOT_TOKEN  || "YOUR_TELEGRAM_BOT_TOKEN",
