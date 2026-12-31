@@ -70,14 +70,20 @@ async function serveCodePage(code, language, title = "Code Output") {
 
 
 function buildLabHTML(lab, groupName) {
+    const exampleCode = typeof lab.example === "string" ? lab.example : (lab.example?.code || "");
+    const challenge = lab.challenge || {};
+    const hints = challenge.hints || lab.hints || [];
+    const tests = challenge.testCases || lab.testCases || [];
+    const challengeText = typeof challenge === "string" ? challenge : (challenge.instruction || "");
     const sections = [
-        { icon: "📖", title: "Concept", content: lab.concept },
-        { icon: "💡", title: "Example", content: `<pre><code class="language-js">${esc(lab.example)}</code></pre>`, raw: true },
-        { icon: "🎯", title: "Challenge", content: lab.challenge },
-        { icon: "💬", title: "Hints", content: (lab.hints||[]).map((h,i)=>`<li>Hint ${i+1}: ${h}</li>`).join(""), list: true },
-        { icon: "🧪", title: "Test Cases", content: (lab.testCases||[]).map(t=>`<li><code>${esc(t.input||"")}</code> → <code>${esc(t.expected||"")}</code></li>`).join(""), list: true },
-        { icon: "✅", title: "Solution", content: `<pre><code class="language-js">${esc(lab.solution)}</code></pre>`, raw: true, collapsed: true },
-        { icon: "🚀", title: "Bonus Challenge", content: lab.bonus || "Try extending your solution with your own twist!" },
+        { icon: "📖", title: "Concept", content: esc(lab.concept || "") },
+        { icon: "💡", title: "Example", content: `<pre><code class="language-js">${esc(exampleCode)}</code></pre>`, raw: true },
+        { icon: "🎯", title: "Challenge", content: esc(challengeText) },
+        { icon: "🧩", title: "Starter Code", content: `<pre><code class="language-js">${esc(challenge.starterCode || "")}</code></pre>`, raw: true },
+        { icon: "💬", title: "Hints", content: hints.map((h,i)=>`<li>Hint ${i+1}: ${esc(h)}</li>`).join(""), list: true },
+        { icon: "🧪", title: "Test Cases", content: tests.map(t=>`<li><code>${esc(t.input || "")}</code> → <code>${esc(t.expected || "")}</code></li>`).join(""), list: true },
+        { icon: "✅", title: "Solution", content: `<pre><code class="language-js">${esc(lab.solution || "")}</code></pre>`, raw: true, collapsed: true },
+        { icon: "🚀", title: "Bonus Challenge", content: esc(lab.bonusChallenge || lab.bonus || "Try extending your solution with your own twist!") },
     ];
 
     const sectionsHTML = sections.map(s => `
@@ -96,7 +102,7 @@ function buildLabHTML(lab, groupName) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${lab.title} — GiftAxis Lab</title>
+<title>${esc(lab.title || "Coding Lab")} — GiftAxis Lab</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
 <style>
@@ -108,75 +114,52 @@ function buildLabHTML(lab, groupName) {
   .meta{color:#8b949e;font-size:13px;margin-top:8px}
   .container{max-width:800px;margin:0 auto;padding:20px}
   .section{background:#161b22;border:1px solid #30363d;border-radius:12px;margin-bottom:16px;overflow:hidden}
-  .section-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;cursor:pointer;font-weight:600;font-size:15px;background:#1c2128;transition:background .2s}
-  .section-header:hover{background:#252b33}
-  .toggle-icon{color:#8b949e;font-size:12px}
+  .section-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;cursor:pointer;font-weight:600;font-size:15px;background:#1c2128}
   .section-body{padding:18px;line-height:1.7;font-size:14px}
   .section.collapsed .section-body{display:none}
-  pre{border-radius:8px;overflow:auto;margin:0}
-  code{font-family:'JetBrains Mono','Fira Code',monospace;font-size:13px}
+  pre{border-radius:8px;overflow:auto;margin:0;background:#0d1117;padding:12px}
+  code{font-family:monospace;font-size:13px}
   ul{padding-left:20px;line-height:2}
-  p{color:#c9d1d9}
+  p{color:#c9d1d9;white-space:pre-wrap}
   .editor-section{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px;margin-bottom:16px}
   .editor-section h3{color:#58a6ff;margin-bottom:12px;font-size:15px}
-  textarea{width:100%;height:200px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:12px;font-family:'JetBrains Mono',monospace;font-size:13px;resize:vertical;outline:none}
-  textarea:focus{border-color:#58a6ff}
-  .btn{background:linear-gradient(135deg,#58a6ff,#bc8cff);color:#fff;border:none;padding:10px 24px;border-radius:8px;cursor:pointer;font-weight:600;font-size:14px;margin-right:8px;transition:opacity .2s}
-  .btn:hover{opacity:.85}
-  .btn.secondary{background:#21262d;border:1px solid #30363d;color:#c9d1d9}
+  textarea{width:100%;height:200px;background:#0d1117;color:#e6edf3;border:1px solid #30363d;border-radius:8px;padding:12px;font-family:monospace;font-size:13px;resize:vertical}
+  .btn{background:#1f6feb;color:#fff;border:0;padding:10px 24px;border-radius:8px;cursor:pointer;font-weight:600;margin-right:8px}
   .output{background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:12px;margin-top:12px;font-family:monospace;font-size:13px;min-height:60px;color:#3fb950;white-space:pre-wrap}
   .footer{text-align:center;padding:24px;color:#6e7681;font-size:12px;border-top:1px solid #21262d;margin-top:20px}
-  .diff-badge{display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;margin-left:8px}
-  .easy{background:#1a3a1a;color:#3fb950}.medium{background:#3a2d0d;color:#d29922}.hard{background:#3a1a1a;color:#f85149}
 </style>
 </head>
 <body>
 <div class="header">
-  <div class="badge">📚 ${groupName} Coding Lab</div>
-  <h1>${lab.title}</h1>
-  <div class="meta">
-    Language: ${lab.language || "JavaScript"} &nbsp;|&nbsp;
-    Difficulty: <span class="diff-badge ${(lab.difficulty||"medium").toLowerCase()}">${lab.difficulty||"Medium"}</span> &nbsp;|&nbsp;
-    XP: ⭐ ${lab.xp || 50}
-  </div>
+  <div class="badge">${esc(groupName)} Coding Lab</div>
+  <h1>${esc(lab.title || "Coding Lab")}</h1>
+  <div class="meta">Language: ${esc(lab.language || "JavaScript")} &nbsp;|&nbsp; Difficulty: ${esc(lab.difficulty || "Medium")} &nbsp;|&nbsp; XP: ⭐ ${Number(lab.xpReward || lab.xp || 50)}</div>
 </div>
 <div class="container">
   ${sectionsHTML}
   <div class="editor-section">
-    <h3>✏️ Try It Here</h3>
+    <h3>✏️ Try It Here (runs in an isolated sandbox)</h3>
     <textarea id="code-editor" placeholder="Write your solution here..."></textarea>
-    <div style="margin-top:10px">
-      <button class="btn" onclick="runCode()">▶ Run Code</button>
-      <button class="btn secondary" onclick="clearOutput()">🗑 Clear</button>
-    </div>
+    <div style="margin-top:10px"><button class="btn" onclick="runCode()">▶ Run Code</button></div>
     <div class="output" id="output">// Output will appear here</div>
   </div>
 </div>
-<div class="footer">
-  Generated by <strong>Gift Axis Labs™</strong> &nbsp;•&nbsp; ${new Date().toLocaleDateString()} &nbsp;•&nbsp; Powered by Gemini AI
-</div>
+<div class="footer">Generated by <strong>Gift Axis Labs™</strong> &nbsp;•&nbsp; ${new Date().toLocaleDateString()}</div>
 <script>
 hljs.highlightAll();
-function toggleSection(el) {
-  el.parentElement.classList.toggle("collapsed");
-  el.querySelector(".toggle-icon").textContent = el.parentElement.classList.contains("collapsed") ? "▼" : "▲";
-}
+function toggleSection(el) { el.parentElement.classList.toggle("collapsed"); el.querySelector(".toggle-icon").textContent = el.parentElement.classList.contains("collapsed") ? "▼" : "▲"; }
 function runCode() {
-  const code = document.getElementById("code-editor").value;
   const out = document.getElementById("output");
-  const logs = [];
-  const fakeConsole = { log:(...a)=>logs.push(a.map(String).join(" ")), error:(...a)=>logs.push("ERROR: "+a.join(" ")), warn:(...a)=>logs.push("WARN: "+a.join(" ")) };
-  try {
-    const fn = new Function("console", code);
-    fn(fakeConsole);
-    out.style.color = "#3fb950";
-    out.textContent = logs.length ? logs.join("\\n") : "(no output)";
-  } catch(e) {
-    out.style.color = "#f85149";
-    out.textContent = "Error: " + e.message;
-  }
+  const frame = document.createElement("iframe");
+  frame.setAttribute("sandbox", "allow-scripts");
+  frame.style.display = "none";
+  frame.srcdoc = '<script>addEventListener("message",function(e){if(e.source!==parent)return;try{const logs=[];const c={log:(...a)=>logs.push(a.map(String).join(" ")),warn:(...a)=>logs.push("WARN: "+a.join(" ")),error:(...a)=>logs.push("ERROR: "+a.join(" "))};new Function("console",e.data)(c);parent.postMessage({type:"lab-output",logs}, "*")}catch(err){parent.postMessage({type:"lab-error",message:err.message},"*")}})<\/script>';
+  document.body.appendChild(frame);
+  const receive = e => { if(e.source!==frame.contentWindow || !e.data || !String(e.data.type).startsWith("lab-"))return; window.removeEventListener("message",receive); frame.remove(); out.textContent=e.data.type==="lab-error"?"Error: "+e.data.message:(e.data.logs.length?e.data.logs.join("\\n"):"(no output)"); };
+  window.addEventListener("message",receive);
+  frame.onload = () => frame.contentWindow.postMessage(document.getElementById("code-editor").value, "*");
+  setTimeout(()=>{window.removeEventListener("message",receive);frame.remove();},2000);
 }
-function clearOutput() { document.getElementById("output").textContent = "// Output will appear here"; document.getElementById("output").style.color="#3fb950"; }
 </script>
 </body></html>`;
 }
