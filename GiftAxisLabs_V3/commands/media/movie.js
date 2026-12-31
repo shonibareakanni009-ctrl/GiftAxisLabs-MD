@@ -27,6 +27,20 @@ module.exports = {
     const action = String(args[0] || "").toLowerCase();
     if (!args.length || action === "help") return reply(help());
 
+    if (action === "url") {
+      const directUrl = String(args[1] || "").trim();
+      if (!directUrl) return reply("Usage: .movie url <direct-video-url> [title]");
+      let title = args.slice(2).join(" ").trim();
+      if (!title) {
+        try { title = decodeURIComponent(new URL(directUrl).pathname.split("/").pop() || "Movie"); }
+        catch (_) { title = "Movie"; }
+      }
+      pending.set(key, { directUrl, directTitle: title, selected: null, expiresAt: Date.now() + TTL });
+      return reply("🎬 *Direct video link received:* " + title +
+        "\\nOnly continue if you have permission to download and share this file. The link must point directly to an MP4, M4V, or WebM file." +
+        "\\n\\nReply with .movie confirm to download it, or .movie cancel to stop.");
+    }
+
     if (action === "cancel") {
       pending.delete(key);
       return reply("✅ Request cancelled. No download was started.");
@@ -62,16 +76,18 @@ module.exports = {
 
     if (action === "confirm") {
       const state = pending.get(key);
-      if (!state || !state.selected || state.expiresAt < Date.now()) {
+      if (!state || (!state.selected && !state.directUrl) || state.expiresAt < Date.now()) {
         pending.delete(key);
         return reply("There is no pending download to confirm. Search again with .movie <title>.");
       }
       if (state.downloading) return reply("⏳ This movie is already downloading for your request.");
       state.downloading = true;
       pending.set(key, state);
-      await reply("⏳ Confirmed. Saving *" + state.selected.title + "* to GiftAxis MD local storage...");
+      await reply("⏳ Confirmed. Saving *" + (state.selected ? state.selected.title : state.directTitle) + "* to GiftAxis MD local storage...");
       try {
-        const record = await movies.downloadArchiveMovie(state.selected);
+        const record = state.directUrl
+          ? await movies.downloadDirectMovie(state.directUrl, state.directTitle)
+          : await movies.downloadArchiveMovie(state.selected);
         const link = movies.linkFor(record);
         pending.delete(key);
         if (!link) return reply("✅ Saved locally: " + record.title + "\n📦 " + sizeText(record.size) +
