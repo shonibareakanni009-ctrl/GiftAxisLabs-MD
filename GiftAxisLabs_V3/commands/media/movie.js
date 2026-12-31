@@ -49,7 +49,10 @@ module.exports = {
       return reply("✅ Request cancelled. No download was started.");
     }
 
-    if (/^\\d+$/.test(action) && pending.get(key)?.results) { args.splice(0, 1, "select", action); action = "select"; }\n\n    if (action === "select") {
+    if (/^\d+$/.test(action) && pending.get(key)?.results) {
+      args.splice(0, 1, "select", action);
+      action = "select";
+    }
       const state = pending.get(key);
       if (!state || state.expiresAt < Date.now() || !state.results) {
         pending.delete(key);
