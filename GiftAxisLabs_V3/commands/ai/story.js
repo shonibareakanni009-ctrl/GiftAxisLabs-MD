@@ -8,7 +8,8 @@ async function ai(prompt) {
 }
 const storyGames = new Map();
 module.exports = {
-  name: "story", alias: ["collab","storyteller"],
+  name: "story",
+    replyCommand: "story", alias: ["collab","storyteller"],
   description: "Collaborative AI story — you and the AI build a story together",
   category: "ai",
   async execute(sock, m, args, reply) {
