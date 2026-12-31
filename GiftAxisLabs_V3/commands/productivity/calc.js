@@ -5,7 +5,7 @@ module.exports = {
     async execute(sock, m, args, reply) {
         const expression = args.join(" ").trim();
         if (!expression) return reply("Usage: .mathcalc <arithmetic expression>");
-        if (expression.length > 100 || !/^[0-9+\\-*/().%\\s]+$/.test(expression)) {
+        if (expression.length > 100 || !/^[0-9+\\-*\\/().%\\s]+$/.test(expression)) {
             return reply("❌ Only numbers and basic arithmetic operators are allowed.");
         }
         try {
