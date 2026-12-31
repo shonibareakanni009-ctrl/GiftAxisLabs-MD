@@ -36,6 +36,7 @@ module.exports = [
 
     {
         name:        "quiz",
+        adminOnly:   true,
         aliases:     ["startquiz", "genquiz"],
         description: "Generate and start an AI quiz",
         category:    "learning",
