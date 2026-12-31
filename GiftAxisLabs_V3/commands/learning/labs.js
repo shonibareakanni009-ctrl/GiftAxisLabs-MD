@@ -280,7 +280,7 @@ module.exports = [
     },
 
     {
-        name:        "ask",
+        name:        "programmingtutor",
         aliases:     ["question", "tutor"],
         description: "Ask the AI tutor a programming question",
         category:    "learning",
