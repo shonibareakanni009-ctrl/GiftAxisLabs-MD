@@ -42,7 +42,7 @@ jobs:
                './auth_info*/**' \
                './data/**' \
                './public/generated/**' \
-               './logs/**' '*.log'
+               './logs/**' '*.log' '*.zip' '**/*.zip'
 
       - name: Create ZIP with node_modules
         shell: bash
